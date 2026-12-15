@@ -7,6 +7,7 @@ Página web de inteligência comercial (demanda por região, energia, falta de l
 ## O que está no ar
 
 - **Página principal** (`/`): a página original do Claude, agora servida pela aplicação, com as abas Demanda, Onde investir, Energia, Falta de luz, Clima, Robô de tráfego e Outras fontes.
+- **Tabelas classificáveis:** clique no título de qualquer coluna para ordenar (crescente → decrescente → ordem original). O indicador ↕/▲/▼ mostra a ordenação ativa; também funciona pelo teclado (Tab e Enter/Espaço).
 - **Atualização automática a cada 1 hora** (aos 5 minutos de cada hora): PNCP, INMET (alertas e previsão), ONS, demanda, notas de prioridade e verba sugerida. A página busca os dados novos sozinha, sem recarregar.
 - **Painel do robô** (`/robo`): aprovação de anúncios, recomendações, conexões e o ciclo do robô. Aprovar ou recusar exige a senha do painel (`PAINEL_SENHA`).
 - **Segurança:** nada no Google Ads é alterado. A página apenas lê fontes públicas e o banco local; o site não recebe senhas nem chaves.
