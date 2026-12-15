@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do robô de tráfego pago – GenBess</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e3e3e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;   /* válidos */
+  --series-2: #f47230;   /* suspeitos */
+  --series-8: #ec4647;   /* inválidos */
+  --planned: #c9c9c5;
+  --good: #008a17;
+  --warning: #b97800;
+  --critical: #d02f30;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-8: #eb6263;
+    --planned: #444444;
+    --good: #0aac23;
+    --warning: #d28e05;
+    --critical: #eb6263;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; padding: 20px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.sub { color: var(--text-secondary); font-size: 12px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); font-size: 12px; }
+.aviso { background: var(--surface-1); border: 1px solid var(--warning); border-left-width: 4px; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; }
+.grade { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.largo { grid-column: 1 / -1; }
+.cartao { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow: auto; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 16px; }
+.kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.kpi .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .r { color: var(--text-secondary); font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+td.n, th.n { text-align: right; }
+.st { white-space: nowrap; font-weight: 500; }
+.st.em_alta { color: var(--good); } .st.em_queda { color: var(--critical); } .st.estavel, .st.sem_dados { color: var(--text-secondary); }
+.legenda { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; flex-wrap: wrap; }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.barra-linha { display: grid; grid-template-columns: 150px 1fr 70px; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
+.barra { display: flex; gap: 2px; height: 14px; }
+.barra span { display: block; height: 100%; }
+.barra span:last-child { border-radius: 0 4px 4px 0; }
+.trilho { position: relative; height: 14px; background: var(--planned); border-radius: 0 4px 4px 0; }
+.trilho span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 0 4px 4px 0; }
+.colunas { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--grid); }
+.colunas div { flex: 1; background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 1px; }
+.horas { display: flex; gap: 2px; font-size: 10px; color: var(--text-secondary); }
+.horas span { flex: 1; text-align: center; }
+.anuncio { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.anuncio ol { margin: 6px 0 6px 18px; padding: 0; }
+.anuncio li { margin: 1px 0; }
+.anuncio .cc { color: var(--text-secondary); font-size: 11px; margin-left: 4px; }
+button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary); cursor: pointer; }
+button.ok { border-color: var(--good); }
+textarea { width: 100%; font: inherit; margin-top: 6px; background: var(--surface-0); color: var(--text-primary); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+[data-tip] { cursor: default; }
+#dica { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); padding: 4px 8px; border-radius: 4px; font-size: 12px; display: none; z-index: 9; }
+.vazio { color: var(--text-secondary); font-style: italic; }
+svg.spark { vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <div>
+      <h1>Robô de tráfego pago – GenBess</h1>
+      <div class="sub" id="atualizado">carregando…</div>
+    </div>
+    <span class="tag" title="Nesta versão o robô só coleta e analisa. Nada é alterado no Google Ads.">Modo observar: nada é alterado no Google Ads</span>
+  </header>
+
+  <div id="avisos"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grade">
+    <section class="cartao largo">
+      <h2>Regiões: situação e verba (últimas 4 semanas x 4 anteriores)</h2>
+      <table id="regioes"></table>
+    </section>
+
+    <section class="cartao">
+      <h2>Cliques válidos x inválidos por região (7 dias)</h2>
+      <div class="legenda"><span><i style="background:var(--series-1)"></i>Válidos</span><span><i style="background:var(--series-2)"></i>Suspeitos</span><span><i style="background:var(--series-8)"></i>Inválidos</span></div>
+      <div id="fraude"></div>
+    </section>
+
+
+    <section class="cartao">
+      <h2>Verba gasta x planejada no mês (R$)</h2>
+      <div class="legenda"><span><i style="background:var(--series-1)"></i>Gasto</span><span><i style="background:var(--planned)"></i>Planejado</span></div>
+      <div id="verba"></div>
+    </section>
+
+    <section class="cartao">
+      <h2>Horários de pico: cliques válidos por hora (7 dias)</h2>
+      <div class="colunas" id="picos"></div>
+      <div class="horas" id="horas"></div>
+    </section>
+
+    <section class="cartao">
+      <h2>Desempenho por serviço</h2>
+      <table id="servicos"></table>
+    </section>
+
+    <section class="cartao">
+      <h2>Gatilho de anúncios (3 a 5 cliques válidos)</h2>
+      <div id="limiares"></div>
+    </section>
+  </div>
+
+  <section class="cartao" style="margin-top:16px">
+    <h2>Anúncios para sua aprovação</h2>
+    <p class="sub">Nenhum anúncio vai ao ar sem a sua aprovação. Nesta versão, mesmo aprovados, eles ficam guardados até o robô ganhar permissão para publicar.</p>
+    <label class="sub">Senha do painel (necessária para aprovar ou recusar): <input type="password" id="senha" autocomplete="current-password"></label>
+    <div id="anuncios" style="margin-top:12px"></div>
+  </section>
+
+  <section class="cartao" style="margin-top:16px">
+    <h2>O que o robô faria (recomendações registradas)</h2>
+    <p class="sub">No modo observar estas ações NÃO são executadas. Servem para você conferir se o robô está decidindo bem.</p>
+    <table id="recs"></table>
+  </section>
+
+  <p class="sub" style="margin-top:16px">Posição no topo, funil de vendas e curva do Google Trends aparecem aqui quando o acesso ao Google Ads e às demais fontes for liberado.</p>
+</div>
+<div id="dica"></div>
+
+<script>
+const R$ = v => v == null ? "–" : v.toLocaleString("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 0});
+const pct = v => v == null ? "–" : (v > 0 ? "+" : "") + (v * 100).toFixed(0) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SIT = {em_alta: "▲ Em alta", estavel: "● Estável", em_queda: "▼ Em queda", sem_dados: "○ Sem dados"};
+const TIPOS = {excluir_ip: "Excluir IP", negativar_termo: "Negativar termo", avaliar_negativa: "Avaliar negativa",
+  ajustar_verba: "Ajustar verba", ajustar_lance: "Ajustar lance", pausar_grupo: "Pausar grupo", alerta: "Alerta"};
+const STATUS = {aguardando_aprovacao: "Aguardando sua aprovação", aguardando_geracao: "Aguardando o Claude escrever",
+  aprovado: "Aprovado (guardado)", recusado: "Recusado"};
+
+const dica = document.getElementById("dica");
+document.addEventListener("mousemove", e => {
+  const alvo = e.target.closest("[data-tip]");
+  if (!alvo) { dica.style.display = "none"; return; }
+  dica.textContent = alvo.dataset.tip; dica.style.display = "block";
+  dica.style.left = Math.min(e.clientX + 12, innerWidth - dica.offsetWidth - 8) + "px";
+  dica.style.top = (e.clientY + 14) + "px";
+});
+
+function spark(valores) {
+  if (!valores.length) return "";
+  const w = 90, h = 22, max = Math.max(...valores, 1), min = Math.min(...valores);
+  const pts = valores.map((v, i) => `${(i / Math.max(valores.length - 1, 1)) * (w - 4) + 2},${h - 2 - ((v - min) / Math.max(max - min, 1)) * (h - 4)}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+function render(d) {
+  document.getElementById("atualizado").textContent =
+    `Atualizado em ${new Date(d.gerado_em).toLocaleString("pt-BR")}` +
+    (d.ultimo_ciclo.inicio ? ` · último ciclo do robô: ${new Date(d.ultimo_ciclo.inicio).toLocaleString("pt-BR")}` : " · o robô ainda não rodou");
+
+  const avisos = [];
+  if (d.demo) avisos.push("<b>Dados de demonstração.</b> Os números abaixo foram inventados para mostrar o painel funcionando. Eles não dizem nada sobre o mercado real.");
+  for (const a of (d.ultimo_ciclo.resumo?.avisos || [])) avisos.push(esc(a));
+  document.getElementById("avisos").innerHTML = avisos.map(a => `<div class="aviso">${a}</div>`).join("");
+
+  const k = d.kpis;
+  document.getElementById("kpis").innerHTML = [
+    ["Cliques válidos (24h)", k.validos_24h, `${k.suspeitos_24h} suspeitos · ${k.invalidos_24h} inválidos`],
+    ["Anúncios disparados (7 dias)", k.disparos_7d, "termo + região atingiu o gatilho"],
+    ["Aguardando sua aprovação", k.anuncios_aguardando, "anúncios escritos pelo Claude"],
+    ["Gasto do mês", R$(k.gasto_mes), `projeção ${R$(k.projecao_mes)} de ${R$(k.teto_mes)}`],
+  ].map(([r, v, s]) => `<div class="kpi"><div class="r">${r}</div><div class="v">${v}</div><div class="r">${s}</div></div>`).join("");
+
+  // fraude por região
+  const regs = d.regioes.filter(r => Object.keys(r.cliques).length);
+  const maxC = Math.max(1, ...regs.map(r => (r.cliques.valido||0)+(r.cliques.suspeito||0)+(r.cliques.invalido||0)));
+  document.getElementById("fraude").innerHTML = regs.length ? regs.map(r => {
+    const v = r.cliques.valido||0, s = r.cliques.suspeito||0, i = r.cliques.invalido||0, t = v+s+i;
+    const seg = (n, cor, nome) => n ? `<span style="width:${n/maxC*100}%;background:var(${cor})" data-tip="${esc(r.nome)}: ${n} ${nome}"></span>` : "";
+    return `<div class="barra-linha"><span>${esc(r.nome)}</span><div class="barra">${seg(v,"--series-1","válidos")}${seg(s,"--series-2","suspeitos")}${seg(i,"--series-8","inválidos")}</div><span class="sub">${v} de ${t}</span></div>`;
+  }).join("") : `<p class="vazio">Nenhum clique registrado ainda.</p>`;
+
+  // regiões
+  document.getElementById("regioes").innerHTML =
+    `<tr><th>Região</th><th>Situação</th><th class="n">Variação</th><th>Leads/semana</th><th class="n">Verba inicial</th><th class="n">Verba sugerida</th></tr>` +
+    d.regioes.map(r => `<tr><td>${esc(r.nome)}</td><td class="st ${r.situacao}">${SIT[r.situacao]}</td><td class="n">${pct(r.variacao)}</td>
+      <td data-tip="${r.leads_semana.join(" · ")}">${spark(r.leads_semana)}</td><td class="n">${R$(r.verba_inicial)}</td><td class="n">${R$(r.verba_proposta)}</td></tr>`).join("");
+
+  // verba
+  const maxV = Math.max(1, ...d.campanhas.map(c => Math.max(c.planejado, c.gasto)));
+  document.getElementById("verba").innerHTML = d.campanhas.map(c =>
+    `<div class="barra-linha"><span>${esc(c.nome)}</span>
+      <div class="trilho" style="width:${c.planejado/maxV*100}%" data-tip="${esc(c.nome)}: gasto ${R$(c.gasto)} de ${R$(c.planejado)}"><span style="width:${Math.min(c.gasto/c.planejado,1)*100}%"></span></div>
+      <span class="sub">${R$(c.gasto)}</span></div>`).join("");
+
+  // picos
+  const maxP = Math.max(1, ...d.picos);
+  document.getElementById("picos").innerHTML = d.picos.map((n, h) => `<div style="height:${n/maxP*100}%" data-tip="${h}h: ${n} cliques válidos"></div>`).join("");
+  document.getElementById("horas").innerHTML = d.picos.map((_, h) => `<span>${h % 3 === 0 ? h : ""}</span>`).join("");
+
+  // serviços
+  document.getElementById("servicos").innerHTML = d.servicos.length
+    ? `<tr><th>Serviço</th><th>Situação</th><th class="n">Variação</th></tr>` +
+      d.servicos.map(s => `<tr><td>${esc(s.nome)}</td><td class="st ${s.situacao}">${SIT[s.situacao]}</td><td class="n">${pct(s.variacao)}</td></tr>`).join("")
+    : `<tr><td class="vazio">Sem dados semanais ainda.</td></tr>`;
+
+  // limiares
+  document.getElementById("limiares").innerHTML =
+    `<p class="sub">Todas as regiões começam em ${d.limiar_padrao} cliques. Se uma região dispara anúncios demais, o número sobe até 5; uma semana sem disparar, ele desce.</p>` +
+    (d.limiares.length ? `<table><tr><th>Região</th><th>Serviço</th><th class="n">Cliques para disparar</th></tr>` +
+      d.limiares.map(l => `<tr><td>${esc(l.regiao)}</td><td>${esc(l.servico)}</td><td class="n">${l.limiar}</td></tr>`).join("") + `</table>` : "");
+
+  // anúncios
+  document.getElementById("anuncios").innerHTML = d.anuncios.length ? d.anuncios.map(a => `
+    <div class="anuncio">
+      <b>${esc(a.termo)}</b> · ${esc(a.cidade)} (${esc(a.regiao)}) · ${esc(a.servico)}
+      <div class="sub">${STATUS[a.status] || esc(a.status)} · criado em ${new Date(a.criado_em).toLocaleString("pt-BR")}${a.hora_pico != null ? ` · horário de pico da região: ${a.hora_pico}h` : ""}</div>
+      ${a.comentario ? `<div class="sub">Obs.: ${esc(a.comentario)}</div>` : ""}
+      ${a.titulos.length ? `<div><b>Títulos</b><ol>${a.titulos.map(t => `<li>${esc(t)}<span class="cc">${t.length}/30</span></li>`).join("")}</ol></div>
+      <div><b>Descrições</b><ol>${a.descricoes.map(t => `<li>${esc(t)}<span class="cc">${t.length}/90</span></li>`).join("")}</ol></div>` : ""}
+      ${a.status === "aguardando_aprovacao" ? `
+        <button class="ok" onclick="decidir(${a.id}, 'aprovar')">Aprovar</button>
+        <button onclick="document.getElementById('rec-${a.id}').hidden = false">Recusar</button>
+        <div id="rec-${a.id}" hidden><textarea id="com-${a.id}" rows="2" placeholder="O que precisa mudar? O Claude refaz com o seu comentário."></textarea>
+        <button onclick="decidir(${a.id}, 'recusar')">Enviar recusa</button></div>` : ""}
+    </div>`).join("") : `<p class="vazio">Nenhum anúncio ainda. Eles aparecem quando um termo atinge o gatilho numa região.</p>`;
+
+  // recomendações
+  document.getElementById("recs").innerHTML = d.recomendacoes.length
+    ? `<tr><th>Quando</th><th>Ação</th><th>Onde</th><th>Detalhe</th></tr>` + d.recomendacoes.map(r =>
+      `<tr><td class="sub">${new Date(r.momento).toLocaleString("pt-BR")}</td><td>${TIPOS[r.tipo] || esc(r.tipo)}</td><td>${esc(r.alvo)}</td><td>${esc(r.detalhe)}</td></tr>`).join("")
+    : `<tr><td class="vazio">Nenhuma recomendação ainda.</td></tr>`;
+}
+
+async function carregar() {
+  try {
+    const r = await fetch("/api/painel", {cache: "no-store"});
+    render(await r.json());
+  } catch (e) {
+    document.getElementById("atualizado").textContent = "Não foi possível atualizar o painel: " + e;
+  }
+}
+
+async function decidir(id, acao) {
+  const senha = document.getElementById("senha").value;
+  const corpo = acao === "recusar" ? {comentario: document.getElementById("com-" + id).value} : {};
+  const r = await fetch(`/api/anuncios/${id}/${acao}`, {method: "POST",
+    headers: {"Content-Type": "application/json", "X-Senha-Painel": senha}, body: JSON.stringify(corpo)});
+  const j = await r.json();
+  if (!r.ok) { document.getElementById("atualizado").textContent = "Erro: " + (j.erro || r.status); return; }
+  carregar();
+}
+
+carregar();
+setInterval(carregar, 60000);
+</script>
+</body>
+</html>

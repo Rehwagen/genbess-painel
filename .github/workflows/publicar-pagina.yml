@@ -1,0 +1,73 @@
+name: Atualizar dados e publicar a página
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # de hora em hora (o GitHub Actions pode atrasar alguns minutos)
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-analise.txt
+
+      - name: Instalar dependências da análise
+        run: pip install pandas
+
+      - name: Recuperar histórico do PNCP e do clima
+        uses: actions/cache@v4
+        with:
+          path: |
+            dados/analise/historico_pncp.json
+            dados/pagina/clima_acumulado.json
+          key: genbess-historico-${{ github.run_number }}
+          restore-keys: |
+            genbess-historico-
+
+      - name: Atualizar dados públicos
+        env:
+          PYTHONPATH: .
+        run: |
+          mkdir -p dados/pagina dados/analise
+          python -m robo_genbess.pagina atualizar --limite-pncp 300
+
+      - name: Montar o site estático
+        run: |
+          mkdir -p _site
+          cp robo_genbess/pagina/index.html _site/index.html
+          cp robo_genbess/pagina/extra.js _site/extra.js
+          if [ ! -f dados/pagina/dados.json ]; then cp robo_genbess/pagina/semente.json dados/pagina/dados.json; fi
+          cp dados/pagina/dados.json _site/dados.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

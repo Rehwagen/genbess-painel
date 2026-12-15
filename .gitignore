@@ -1,0 +1,28 @@
+# segredos: nunca enviar para o GitHub
+.env
+*.env
+!.env.example
+google-ads.yaml
+client_secret*.json
+credentials*.json
+
+# dados locais do robô (banco, IPs anonimizados)
+dados/*
+!dados/.gitkeep
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# execução local, testes e arquivos temporários
+.tmp/
+.deps/
+.pytest_cache/
+pytest-cache-files-*/
+edge-profile/
+chrome-profile/
+_scratch/
+_ref_pagina/
+.teste-b/
+test-basetemp*/

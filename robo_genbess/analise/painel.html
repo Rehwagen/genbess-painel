@@ -1,0 +1,427 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.gb { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.gb h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.gb h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.gb h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.gb p { margin: 0; line-height: 1.5; }
+.gb-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; max-width: 60em; }
+.gb-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gb-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.gb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+.gb-kpi-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; }
+.gb-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.gb-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.gb-chart { position: relative; width: 100%; min-height: 220px; }
+.gb-map { min-height: 380px; }
+.gb-chart svg { display: block; width: 100%; overflow: visible; }
+.gb-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.gb-chart .gb-lbl { fill: var(--color-fg); }
+.gb-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg); white-space: nowrap; z-index: 5; }
+.gb-tablewrap { overflow-x: auto; }
+.gb table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gb th, .gb td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.gb th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.gb td.n, .gb th.n { text-align: right; }
+.gb-legend { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-top: var(--cds-gap-sm); }
+.gb-ramp { display: inline-flex; gap: 2px; }
+.gb-ramp i { display: inline-block; width: 22px; height: 10px; border-radius: 2px; }
+.gb-list { margin: 0; padding-left: 1.2em; }
+.gb-list li { margin: 4px 0; }
+.gb details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.gb details p, .gb details li { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-sm); }
+.gb-nova { display: inline-block; font-size: 11px; font-weight: var(--cds-font-weight-medium); padding: 0 6px; border-radius: 8px; background: var(--color-accent-bg, var(--cds-surface-popover)); color: var(--color-accent, var(--color-fg)); border: 1px solid var(--color-border-line); }
+.gb a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 2px; }
+.gb-aviso { border-left: 3px solid var(--color-border-line); }
+.gb-aviso:empty { display: none; }
+.gb-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="gb">
+  <header id="topo">
+    <h1>Em quais cidades de Minas Gerais está a procura por geradores</h1>
+    <p class="gb-muted">Período de 2024 a 2026, com projeção de 2027. Cliques reais do Google Ads por cidade e demanda estimada com dados públicos (IBGE, ANEEL e PNCP), sem gastar com anúncios. O robô atualiza esta página sozinho toda manhã. Última atualização: <b data-draw="atualizado" data-source="status" data-field="atualizado_em" data-row="0">—</b>.</p>
+  </header>
+
+  <div class="gb-card gb-aviso" id="aviso-cliques" data-draw="aviso-cliques" data-source="status"></div>
+
+  <p class="gb-lead" id="resumo">A região <b data-draw="lider-nome" data-source="regioes" data-field="regiao" data-row="0" class="dash-skeleton">—</b> concentra <b data-draw="lider-pct" data-source="regioes" data-field="demanda_pct" data-row="0" class="dash-skeleton">—</b>% da demanda estimada do estado, e a falta de luz é maior de dezembro a abril.</p>
+
+  <section class="gb-kpis" id="indicadores">
+    <div class="gb-card" id="kpi-cliques" data-embeddable>
+      <div class="gb-muted">Cliques no Google Ads, 2024 a 2026</div>
+      <div class="gb-kpi-v"><span data-draw="k-cliques" data-source="status" data-field="cliques_total" data-row="0" class="dash-skeleton">—</span></div>
+      <div class="gb-muted" data-draw="k-cliques-sub" data-source="status" data-field="cliques_cidades" data-row="0">—</div>
+    </div>
+    <div class="gb-card" id="kpi-pico" data-embeddable>
+      <div class="gb-muted">Mês com mais falta de luz</div>
+      <div class="gb-kpi-v"><span data-draw="k-pico" data-source="kpis" data-field="mes_pico" data-row="0" class="dash-skeleton">—</span></div>
+      <div class="gb-muted"><span data-draw="k-pico-h" data-source="kpis" data-field="dec_pico" data-row="0">—</span> h sem luz por consumidor no mês, contra <span data-draw="k-vale-h" data-source="kpis" data-field="dec_vale" data-row="0">—</span> h em <span data-draw="k-vale" data-source="kpis" data-field="mes_vale" data-row="0">—</span> (média de 2024 e 2025)</div>
+    </div>
+    <div class="gb-card" id="kpi-cidade" data-embeddable>
+      <div class="gb-muted">Cidade com mais demanda estimada</div>
+      <div class="gb-kpi-v"><span data-draw="k-cidade" data-source="cidades" data-field="cidade" data-row="0" class="dash-skeleton">—</span></div>
+      <div class="gb-muted"><span data-draw="k-cidade-pct" data-source="cidades" data-field="demanda_pct" data-row="0">—</span>% da demanda estimada de MG</div>
+    </div>
+    <div class="gb-card" id="kpi-lic" data-embeddable>
+      <div class="gb-muted">Compras públicas com gerador desde <span data-draw="lic-desde" data-source="status" data-field="lic_desde" data-row="0">—</span></div>
+      <div class="gb-kpi-v"><span data-draw="k-lic" data-source="kpis" data-field="n_lic" data-row="0" class="dash-skeleton">—</span></div>
+      <div class="gb-muted"><b data-draw="lic-novas" data-source="status" data-field="lic_novas_7d" data-row="0">—</b> novas nos últimos 7 dias (pregões e dispensas de órgãos de MG no PNCP)</div>
+    </div>
+  </section>
+
+  <section class="gb-grid2">
+    <div class="gb-card" id="mapa-card" data-embeddable>
+      <h2 data-draw="mapa-titulo" data-source="cliques">Mapa da demanda estimada por município</h2>
+      <p class="gb-muted">Quanto mais escuro, mais procura. Com o relatório do Google Ads, o mapa passa a mostrar os cliques reais. Aponte para ver cada cidade.</p>
+      <div class="gb-chart gb-map dash-skeleton" data-draw="mapa" data-source="municipios malha cliques"></div>
+      <div class="gb-legend gb-muted"><span>menor</span><span class="gb-ramp" data-draw="rampa"></span><span>maior</span></div>
+    </div>
+    <div class="gb-card" id="regioes-card" data-embeddable>
+      <h2>Parte da demanda estimada por região</h2>
+      <p class="gb-muted">Soma 100% no estado. Peso de cada serviço igual ao da verba do plano.</p>
+      <div class="gb-chart dash-skeleton" data-draw="barras-regioes" data-source="regioes"></div>
+    </div>
+  </section>
+
+  <section class="gb-card" id="cliques-card" data-embeddable>
+    <h2>Cliques por cidade no Google Ads e projeção de 2027</h2>
+    <p class="gb-muted">Cliques reais em anúncios do nosso ramo, por cidade de quem clicou. 2026 vai até a data do relatório. A projeção de 2027 aplica ao último ano a variação média dos anos anteriores.</p>
+    <div class="gb-tablewrap">
+      <table data-source="cliques" data-row-key="ibge">
+        <thead><tr>
+          <th class="n" data-field="posicao">#</th>
+          <th data-field="cidade">Cidade</th>
+          <th data-field="regiao">Região</th>
+          <th class="n" data-field="cliques_2024">2024</th>
+          <th class="n" data-field="cliques_2025">2025</th>
+          <th class="n" data-field="cliques_2026">2026</th>
+          <th class="n" data-field="projecao_2027">Projeção 2027</th>
+          <th class="n" data-field="demanda_estimada_pct">Demanda estimada (%)</th>
+        </tr></thead>
+        <tbody data-draw="tabela-cliques"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gb-card" id="regiao-servico" data-embeddable>
+    <h2>Cada região, serviço por serviço</h2>
+    <p class="gb-muted">Parte de MG (%) em cada serviço e falta de luz. A Grande BH aqui é a região intermediária do IBGE (66 municípios), mais ampla que a região metropolitana.</p>
+    <div class="gb-tablewrap">
+      <table data-source="regioes" data-row-key="regiao">
+        <thead><tr>
+          <th data-field="regiao">Região</th>
+          <th class="n" data-field="Venda de geradores">Venda</th>
+          <th class="n" data-field="Manutenção e retrofit">Manutenção e retrofit</th>
+          <th class="n" data-field="QTA, painéis e peças">QTA, painéis e peças</th>
+          <th class="n" data-field="Eletrocentros">Eletrocentros</th>
+          <th class="n" data-field="Locação">Locação</th>
+          <th class="n" data-field="dec_mediana_h">Horas sem luz/ano</th>
+        </tr></thead>
+        <tbody data-draw="tabela-regioes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gb-card" id="cidades-card" data-embeddable>
+    <h2>As 30 cidades com mais demanda estimada</h2>
+    <p class="gb-muted">Horas sem luz = DEC 2025 (média por consumidor no ano). Com * é estimado pela região vizinha.</p>
+    <div class="gb-tablewrap">
+      <table data-source="cidades" data-row-key="cidade">
+        <thead><tr>
+          <th class="n" data-field="posicao">#</th>
+          <th data-field="cidade">Cidade</th>
+          <th data-field="regiao">Região</th>
+          <th class="n" data-field="demanda_pct">Parte de MG (%)</th>
+          <th class="n" data-field="dec_h">Horas sem luz/ano</th>
+          <th class="n" data-field="licitacoes">Compras públicas*</th>
+        </tr></thead>
+        <tbody data-draw="tabela-cidades"></tbody>
+      </table>
+    </div>
+    <p class="gb-muted">* Compras públicas com gerador encontradas no histórico do PNCP.</p>
+  </section>
+
+  <section id="servicos-sec">
+    <h2>Onde cada serviço tem mais demanda</h2>
+    <p class="gb-muted">As 6 cidades com maior parte de MG em cada serviço.</p>
+    <div class="gb-grid3">
+      <div class="gb-card" id="srv-venda"><h3>Venda de geradores</h3><table data-source="servicos" data-row-key="chave"><thead><tr><th data-field="cidade">Cidade</th><th class="n" data-field="parte_pct">% de MG</th></tr></thead><tbody data-draw="srv" data-servico="Venda de geradores"></tbody></table></div>
+      <div class="gb-card" id="srv-manut"><h3>Manutenção e retrofit</h3><table data-source="servicos" data-row-key="chave"><thead><tr><th data-field="cidade">Cidade</th><th class="n" data-field="parte_pct">% de MG</th></tr></thead><tbody data-draw="srv" data-servico="Manutenção e retrofit"></tbody></table></div>
+      <div class="gb-card" id="srv-qta"><h3>QTA, painéis e peças</h3><table data-source="servicos" data-row-key="chave"><thead><tr><th data-field="cidade">Cidade</th><th class="n" data-field="parte_pct">% de MG</th></tr></thead><tbody data-draw="srv" data-servico="QTA, painéis e peças"></tbody></table></div>
+      <div class="gb-card" id="srv-eletro"><h3>Eletrocentros</h3><table data-source="servicos" data-row-key="chave"><thead><tr><th data-field="cidade">Cidade</th><th class="n" data-field="parte_pct">% de MG</th></tr></thead><tbody data-draw="srv" data-servico="Eletrocentros"></tbody></table></div>
+      <div class="gb-card" id="srv-loc"><h3>Locação (a partir de 40 kVA)</h3><table data-source="servicos" data-row-key="chave"><thead><tr><th data-field="cidade">Cidade</th><th class="n" data-field="parte_pct">% de MG</th></tr></thead><tbody data-draw="srv" data-servico="Locação"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="gb-grid2">
+    <div class="gb-card" id="meses-card" data-embeddable style="grid-column: 1 / -1">
+      <h2>Falta de luz mês a mês em MG</h2>
+      <p class="gb-muted">Horas sem luz por consumidor em cada mês, média de 2024 e 2025. O período de chuva concentra as quedas.</p>
+      <div class="gb-chart dash-skeleton" data-draw="barras-meses" data-source="meses"></div>
+    </div>
+  </section>
+
+  <section class="gb-card" id="licitacoes-card" data-embeddable>
+    <h2>Compras públicas com gerador em MG</h2>
+    <p class="gb-muted">Do PNCP, das mais novas para as mais antigas. As publicadas nos últimos 7 dias aparecem como <b>Nova</b>. Prefeituras compram gerador sobretudo para saúde (UPA, UBS, farmácia) e para captação de água. O histórico vai sendo completado a cada dia.</p>
+    <div class="gb-tablewrap">
+      <table data-source="licitacoes" data-row-key="chave">
+        <thead><tr><th data-field="data">Publicação</th><th data-field="cidade">Cidade</th><th data-field="tipo">Tipo</th><th data-field="objeto">O que estão comprando</th><th class="n" data-field="valor">Valor estimado</th></tr></thead>
+        <tbody data-draw="tabela-lic"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gb-card" id="recomendacoes">
+    <h2>O que isso sugere para os anúncios</h2>
+    <ul class="gb-list">
+      <li><b>Grande BH primeiro, mas não sozinha.</b> Ela lidera em todos os serviços. Zona da Mata, Sul de Minas, Triângulo e Vale do Aço vêm em seguida.</li>
+      <li><b>Eletrocentros e manutenção pesada no Quadrilátero.</b> Nova Lima, Congonhas, Itabira, Ouro Preto e Itabirito aparecem no topo por causa da mineração, mesmo sendo cidades menores.</li>
+      <li><b>Venda de geradores antes das chuvas.</b> A falta de luz sobe a partir de outubro e fica alta até abril. Campanhas de venda e QTA rendem mais entre agosto e outubro, quando as empresas se preparam.</li>
+      <li><b>Manutenção corretiva e locação emergencial no período chuvoso.</b> De dezembro a abril, com atenção ao Norte e ao Leste, onde a luz falta mais horas por ano.</li>
+      <li><b>Prefeituras são clientes.</b> Compras de gerador para saúde e saneamento aparecem todo mês no PNCP. Vale acompanhar as licitações, além dos anúncios.</li>
+      <li><b>Cliques reais decidem a verba.</b> Quando o relatório do Google Ads chegar, as cidades com mais cliques e a projeção de 2027 passam a orientar onde investir.</li>
+    </ul>
+  </section>
+
+  <section class="gb-card" id="metodo">
+    <details>
+      <summary>Como a demanda foi estimada e os limites desta análise</summary>
+      <p>Para cada serviço, a demanda de um município é a soma ponderada da parte dele em MG em fatores ligados a esse serviço: empregos na indústria, na mineração, na saúde, na construção, no varejo, na agropecuária, em armazéns e em centros de dados (IBGE CEMPRE 2024) e energia solar instalada nos últimos 12 meses (ANEEL). Esse valor é ajustado em até 15% para mais ou para menos conforme as horas e o número de quedas de luz (ANEEL, DEC e FEC 2025). A demanda total junta os serviços com o peso da verba do plano. Não entra nenhum dado anterior a 2024.</p>
+      <p>A demanda estimada é um potencial calculado, não o volume de buscas. Os cliques reais por cidade vêm do relatório de locais da conta do Google Ads. O Google Trends não permite consulta automática, e o robô só lê o Google Ads direto quando o token for aprovado.</p>
+      <p>As compras públicas vêm do PNCP: a cada manhã o robô lê os últimos 10 dias e completa um pedaço do histórico desde janeiro de 2024, porque o portal limita a velocidade de consulta. Cerca de 80% dos consumidores de energia foram ligados a um município pelo nome do conjunto elétrico; os demais municípios usam a média da região vizinha.</p>
+    </details>
+  </section>
+</div>
+
+<script>
+window.gbFmt = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['R$ ', '']});
+window.gbNum = (v, casas) => v == null || isNaN(v) ? '—' : gbFmt.format(`,.${casas ?? 1}f`)(v);
+window.gbSkel = (el, st) => { if (st !== 'loading') el.classList.remove('dash-skeleton'); };
+window.gbTip = (box) => {
+  let t = box.querySelector(':scope > .gb-tip');
+  if (!t) { t = document.createElement('div'); t.className = 'gb-tip'; t.hidden = true; box.appendChild(t); }
+  return {
+    show(ev, linhas) {
+      t.replaceChildren(...linhas.map((l, i) => { const d = document.createElement('div'); d.textContent = l; if (i === 0) d.style.fontWeight = '600'; return d; }));
+      t.hidden = false;
+      const r = box.getBoundingClientRect();
+      let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+      if (x + t.offsetWidth > r.width) x = Math.max(0, ev.clientX - r.left - t.offsetWidth - 12);
+      t.style.left = x + 'px'; t.style.top = y + 'px';
+    },
+    hide() { t.hidden = true; },
+  };
+};
+window.gbErro = (el, msg) => { const p = document.createElement('p'); p.className = 'gb-err'; p.textContent = msg; el.replaceChildren(p); };
+
+dash.calc('kpis', {
+  title: 'Destaques',
+  description: 'Mês de pico e de vale da falta de luz e número de compras públicas com gerador.',
+  inputs: ['meses', 'licitacoes'],
+  fn: (meses, licitacoes) => {
+    const pico = meses.reduce((a, b) => (+b.dec_h > +a.dec_h ? b : a), meses[0] || {});
+    const vale = meses.reduce((a, b) => (+b.dec_h < +a.dec_h ? b : a), meses[0] || {});
+    return [{mes_pico: pico.mes, dec_pico: +pico.dec_h, mes_vale: vale.mes, dec_vale: +vale.dec_h, n_lic: licitacoes.length}];
+  },
+});
+
+const MES = {jan: 'janeiro', fev: 'fevereiro', mar: 'março', abr: 'abril', mai: 'maio', jun: 'junho', jul: 'julho', ago: 'agosto', set: 'setembro', out: 'outubro', nov: 'novembro', dez: 'dezembro'};
+const texto = (nome, src, f) => dash.draw(nome, (el) => {
+  const d = dash.data(src); gbSkel(el, d.status);
+  el.textContent = d.status === 'ok' && d.data.length ? f(d.data) : '—';
+});
+texto('lider-nome', 'regioes', (r) => r[0].regiao);
+texto('lider-pct', 'regioes', (r) => gbNum(+r[0].demanda_pct, 1));
+texto('k-pico', 'kpis', (r) => MES[r[0].mes_pico] || r[0].mes_pico);
+texto('k-pico-h', 'kpis', (r) => gbNum(r[0].dec_pico, 2));
+texto('k-vale-h', 'kpis', (r) => gbNum(r[0].dec_vale, 2));
+texto('k-vale', 'kpis', (r) => MES[r[0].mes_vale] || r[0].mes_vale);
+texto('k-lic', 'kpis', (r) => gbNum(r[0].n_lic, 0));
+texto('k-cidade', 'cidades', (r) => r[0].cidade);
+texto('k-cidade-pct', 'cidades', (r) => gbNum(+r[0].demanda_pct, 1));
+texto('k-cliques', 'status', (r) => (+r[0].cliques_cidades ? gbNum(+r[0].cliques_total, 0) : 'aguardando'));
+texto('k-cliques-sub', 'status', (r) => (+r[0].cliques_cidades ? `em ${gbNum(+r[0].cliques_cidades, 0)} cidades de MG` : 'depende do relatório de locais da conta do Google Ads'));
+dash.draw('aviso-cliques', (el) => {
+  const d = dash.data('status');
+  if (d.status !== 'ok' || !d.data.length || +d.data[0].cliques_cidades) { el.replaceChildren(); return; }
+  const p = document.createElement('p');
+  p.textContent = 'Os cliques reais por cidade ainda não chegaram: eles vêm do relatório de locais da conta do Google Ads. Até lá, o mapa e as tabelas mostram a demanda estimada com dados públicos de 2024 a 2026.';
+  el.replaceChildren(p);
+});
+dash.draw('mapa-titulo', (el) => {
+  const d = dash.data('cliques');
+  el.textContent = d.status === 'ok' && d.data.length ? 'Mapa dos cliques no Google Ads por município (2024 a 2026)' : 'Mapa da demanda estimada por município';
+});
+texto('lic-desde', 'status', (r) => r[0].lic_desde || '—');
+texto('lic-novas', 'status', (r) => gbNum(+r[0].lic_novas_7d, 0));
+texto('atualizado', 'status', (r) => { const d = new Date(r[0].atualizado_em); return isNaN(d) ? r[0].atualizado_em : d.toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}); });
+</script>
+
+<script>
+// mapa
+const ALPHA = [0.08, 0.2, 0.35, 0.55, 0.75, 1];
+dash.draw('rampa', (el) => {
+  el.replaceChildren(...ALPHA.map((a) => { const i = document.createElement('i'); i.style.background = dash.colors[0]; i.style.opacity = a; return i; }));
+});
+dash.draw('mapa', (el) => {
+  const m = dash.data('municipios'), g = dash.data('malha'), c = dash.data('cliques');
+  gbSkel(el, m.status === 'loading' || g.status === 'loading' ? 'loading' : 'ok');
+  if (m.status === 'error' || g.status === 'error') return gbErro(el, 'Não foi possível carregar o mapa.');
+  if (m.status !== 'ok' || g.status !== 'ok' || !g.data || !g.data.features) { el.replaceChildren(); return; }
+  const porIbge = new Map(m.data.map((r) => [String(r.ibge), r]));
+  const cl = c.status === 'ok' ? c.data : [];
+  const porClique = new Map(cl.map((r) => [String(r.ibge), r]));
+  const usaCliques = cl.length > 0;
+  const valor = (ib) => (usaCliques ? +((porClique.get(ib) || {}).cliques_total || 0) : +((porIbge.get(ib) || {}).demanda_pct || 0));
+  const w = el.clientWidth || 400, h = Math.max(320, Math.round(w * 0.85));
+  const proj = d3.geoMercator().fitSize([w, h], g.data), path = d3.geoPath(proj);
+  const vals = (usaCliques ? cl.map((r) => +r.cliques_total) : m.data.map((r) => +r.demanda_pct)).filter((v) => v > 0).sort(d3.ascending);
+  const q = d3.scaleQuantile().domain(vals).range(ALPHA);
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h)
+    .attr('role', 'img').attr('aria-label', 'Mapa de Minas Gerais com a demanda estimada por município');
+  const tip = gbTip(el);
+  svg.append('g').selectAll('path').data(g.data.features).join('path')
+    .attr('d', path)
+    .style('fill', dash.colors[0])
+    .style('fill-opacity', (f) => { const v = valor(String(f.properties.codarea)); return v > 0 ? q(v) : 0.04; })
+    .style('stroke', 'var(--color-bg)').style('stroke-width', 0.3)
+    .on('pointermove', (ev, f) => {
+      const r = porIbge.get(String(f.properties.codarea)); if (!r) return;
+      const k = porClique.get(String(f.properties.codarea));
+      tip.show(ev, [r.cidade, r.regiao, ...(usaCliques ? [`Cliques 2024 a 2026: ${gbNum(+((k || {}).cliques_total || 0), 0)}`] : []), `Demanda estimada: ${gbNum(+r.demanda_pct, 2)}% de MG`, `Horas sem luz em 2025: ${gbNum(+r.dec_h, 1)}`]);
+    })
+    .on('pointerleave', () => tip.hide());
+});
+
+// barras horizontais genéricas
+window.gbBarrasH = (el, linhas, rotulo, valor, fmt, dica) => {
+  el.replaceChildren();
+  const w = el.clientWidth || 360, bh = 22, gap = 8;
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || 'Gráfico de barras');
+  const tmp = svg.append('g');
+  const larg = d3.max(linhas, (d) => { const t = tmp.append('text').text(rotulo(d)); const l = t.node().getComputedTextLength(); t.remove(); return l; }) || 80;
+  tmp.remove();
+  const esq = Math.min(larg + 8, w * 0.45), dir = 64;
+  const h = linhas.length * (bh + gap);
+  svg.attr('viewBox', `0 0 ${w} ${h}`).attr('height', h);
+  const x = d3.scaleLinear().domain([0, d3.max(linhas, valor) || 1]).range([0, Math.max(10, w - esq - dir)]);
+  const tip = gbTip(el);
+  const gr = svg.selectAll('g.b').data(linhas).join('g').attr('class', 'b').attr('transform', (d, i) => `translate(0,${i * (bh + gap)})`);
+  gr.append('text').attr('class', 'gb-lbl').attr('x', esq - 8).attr('y', bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(rotulo);
+  gr.append('rect').attr('x', esq).attr('height', bh).attr('rx', 3).attr('width', (d) => Math.max(1, x(valor(d)))).style('fill', dash.colors[0])
+    .on('pointermove', (ev, d) => tip.show(ev, dica(d))).on('pointerleave', () => tip.hide());
+  gr.append('text').attr('x', (d) => esq + x(valor(d)) + 6).attr('y', bh / 2).attr('dy', '0.35em').text((d) => fmt(valor(d)));
+};
+
+dash.draw('barras-regioes', (el) => {
+  const d = dash.data('regioes'); gbSkel(el, d.status);
+  if (d.status === 'error') return gbErro(el, 'Não foi possível carregar as regiões.');
+  if (d.status !== 'ok') return;
+  el.setAttribute('aria-label', 'Parte da demanda estimada de MG por região');
+  gbBarrasH(el, d.data, (r) => r.regiao, (r) => +r.demanda_pct, (v) => gbNum(v, 1) + '%',
+    (r) => [r.regiao, `Demanda: ${gbNum(+r.demanda_pct, 1)}% de MG`, `${r.municipios} municípios`]);
+});
+
+// colunas verticais
+window.gbColunas = (el, linhas, rotulo, valor, fmt, dica, destaque) => {
+  el.replaceChildren();
+  const w = el.clientWidth || 360, h = 220, m = {t: 18, r: 4, b: 22, l: 4};
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${h}`).attr('height', h).attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || 'Gráfico de colunas');
+  const x = d3.scaleBand().domain(linhas.map(rotulo)).range([m.l, w - m.r]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, d3.max(linhas, valor) || 1]).nice().range([h - m.b, m.t]);
+  const tip = gbTip(el);
+  svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', h - m.b).attr('y2', h - m.b).style('stroke', 'var(--cds-chart-axis)');
+  svg.selectAll('rect').data(linhas).join('rect').attr('x', (d) => x(rotulo(d))).attr('width', x.bandwidth())
+    .attr('y', (d) => y(valor(d))).attr('height', (d) => y(0) - y(valor(d))).attr('rx', 3)
+    .style('fill', (d) => (destaque && !destaque(d) ? 'var(--cds-chart-muted)' : dash.colors[0]))
+    .on('pointermove', (ev, d) => tip.show(ev, dica(d))).on('pointerleave', () => tip.hide());
+  svg.selectAll('text.r').data(linhas).join('text').attr('class', 'r').attr('x', (d) => x(rotulo(d)) + x.bandwidth() / 2).attr('y', h - 6).attr('text-anchor', 'middle').text(rotulo);
+  if (x.bandwidth() > 26) svg.selectAll('text.v').data(linhas).join('text').attr('class', 'v').attr('x', (d) => x(rotulo(d)) + x.bandwidth() / 2).attr('y', (d) => y(valor(d)) - 4).attr('text-anchor', 'middle').text((d) => fmt(valor(d)));
+};
+
+dash.draw('barras-meses', (el) => {
+  const d = dash.data('meses'); gbSkel(el, d.status);
+  if (d.status === 'error') return gbErro(el, 'Não foi possível carregar os meses.');
+  if (d.status !== 'ok') return;
+  const linhas = [...d.data].sort((a, b) => a.n - b.n);
+  const med = d3.median(linhas, (r) => +r.dec_h);
+  el.setAttribute('aria-label', 'Horas sem luz por consumidor em cada mês, média de 2024 e 2025');
+  gbColunas(el, linhas, (r) => r.mes, (r) => +r.dec_h, (v) => gbNum(v, 1), (r) => [MES[r.mes] || r.mes, `${gbNum(+r.dec_h, 2)} h sem luz por consumidor`], (r) => +r.dec_h >= med);
+});
+
+</script>
+
+<script>
+// tabelas
+const celula = (tr, txt, cls) => { const td = document.createElement('td'); td.textContent = txt; if (cls) td.className = cls; tr.appendChild(td); return td; };
+
+dash.draw('tabela-regioes', (el) => {
+  const d = dash.data('regioes');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.regiao));
+    celula(tr, r.regiao);
+    ['Venda de geradores', 'Manutenção e retrofit', 'QTA, painéis e peças', 'Eletrocentros', 'Locação'].forEach((s) => celula(tr, gbNum(+r[s], 1), 'n'));
+    celula(tr, gbNum(+r.dec_mediana_h, 1), 'n');
+    return tr;
+  }));
+});
+
+dash.draw('tabela-cidades', (el) => {
+  const d = dash.data('cidades');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.cidade));
+    celula(tr, String(r.posicao), 'n'); celula(tr, r.cidade); celula(tr, r.regiao);
+    celula(tr, gbNum(+r.demanda_pct, 2), 'n'); celula(tr, gbNum(+r.dec_h, 1) + (r.dec_estimado ? '*' : ''), 'n');
+    celula(tr, String(r.licitacoes), 'n');
+    return tr;
+  }));
+});
+
+dash.draw('srv', (el) => {
+  const d = dash.data('servicos'), s = el.getAttribute('data-servico');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  el.replaceChildren(...d.data.filter((r) => r.servico === s).map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.chave));
+    celula(tr, `${r.posicao}. ${r.cidade}`); celula(tr, gbNum(+r.parte_pct, 1), 'n');
+    return tr;
+  }));
+});
+
+dash.draw('tabela-cliques', (el) => {
+  const d = dash.data('cliques');
+  if (d.status !== 'ok' || !d.data.length) {
+    const tr = document.createElement('tr'); const td = celula(tr, 'Aguardando o relatório de locais do Google Ads.'); td.colSpan = 8; td.className = 'gb-muted';
+    el.replaceChildren(tr); return;
+  }
+  const n = (v) => (v == null ? '—' : gbNum(+v, 0));
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.ibge));
+    celula(tr, String(r.posicao), 'n'); celula(tr, r.cidade); celula(tr, r.regiao);
+    celula(tr, n(r.cliques_2024), 'n'); celula(tr, n(r.cliques_2025), 'n'); celula(tr, n(r.cliques_2026), 'n');
+    celula(tr, n(r.projecao_2027), 'n'); celula(tr, gbNum(+r.demanda_estimada_pct, 2), 'n');
+    return tr;
+  }));
+});
+
+dash.draw('tabela-lic', (el) => {
+  const d = dash.data('licitacoes');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  el.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', encodeURIComponent(r.chave));
+    const dt = String(r.data || '');
+    const td0 = celula(tr, dt.length === 10 ? `${dt.slice(8, 10)}/${dt.slice(5, 7)}/${dt.slice(0, 4)}` : dt.length === 7 ? `${dt.slice(5, 7)}/${dt.slice(0, 4)}` : dt);
+    if (r.nova) { const b = document.createElement('b'); b.className = 'gb-nova'; b.textContent = 'Nova'; td0.append(' ', b); }
+    celula(tr, r.cidade); celula(tr, r.tipo);
+    const td = celula(tr, '');
+    if (r.link) { const a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.objeto; td.appendChild(a); } else td.textContent = r.objeto;
+    celula(tr, r.valor ? 'R$ ' + gbNum(+r.valor, 0) : '—', 'n');
+    return tr;
+  }));
+});
+</script>

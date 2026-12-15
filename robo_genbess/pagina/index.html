@@ -1,0 +1,226 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inteligência Comercial GenBess</title>
+<meta name="claude:search" content="Painel web da GenBess para geradores: mapa de demanda por município, onde investir verba de anúncios por região, aumento da demanda de energia, falta de luz mês a mês e o robô de tráfego pago. Estados MG, ES, MT e MS. Painel de inteligência comercial, dashboard.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: cabeçalho fixo com seletor de estado e abas; abaixo, cartões em grade; mapa ao lado das barras. */
+:root {
+  --bg: #f4f6f6; --panel: #ffffff; --line: #dde3e3; --fg: #14201f; --muted: #5b6b6a;
+  --accent: #0b6e69; --ramp: #0b6e69; --good: #1b7a3a; --warn: #a96a00; --bad: #b3322e; --chip: #e6efee;
+  --f-body: "Inter", system-ui, sans-serif; --f-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1615; --panel: #152120; --line: #263635; --fg: #e8f0ef; --muted: #93a6a4;
+  --accent: #3fb8b0; --ramp: #3fb8b0; --good: #4cc27a; --warn: #e0a23a; --bad: #ee7b76; --chip: #1d3130; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1615; --panel: #152120; --line: #263635; --fg: #e8f0ef; --muted: #93a6a4;
+  --accent: #3fb8b0; --ramp: #3fb8b0; --good: #4cc27a; --warn: #e0a23a; --bad: #ee7b76; --chip: #1d3130; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body); margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 0 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding-block: 12px 8px; }
+h1 { font: 600 19px/1.2 var(--f-head); margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 12px; }
+.ufs { display: flex; gap: 4px; }
+.ufs button, .tabs button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px; padding: 5px 12px; }
+.ufs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; padding-bottom: 0; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; white-space: nowrap; color: var(--muted); }
+.tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { display: grid; gap: 16px; padding-top: 16px; }
+.g2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.g3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+h2 { font: 600 15px/1.3 var(--f-head); margin: 0 0 4px; } h3 { font: 600 13px/1.3 var(--f-head); margin: 0 0 8px; }
+p { margin: 0 0 8px; } .lead { font-size: 15px; max-width: 70ch; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.kpi .v { font: 600 26px/1.2 var(--f-head); font-variant-numeric: tabular-nums; } .kpi .r { color: var(--muted); font-size: 12px; }
+.tw { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; }
+.n { text-align: right; } .pill { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 12px; background: var(--chip); white-space: nowrap; }
+.pill.good { color: var(--good); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+.aviso { border: 1px solid var(--warn); border-left-width: 4px; border-radius: 6px; padding: 10px 12px; background: var(--panel); }
+.row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 56px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+.trk { height: 14px; border-radius: 0 3px 3px 0; background: var(--chip); } .trk i { display: block; height: 100%; background: var(--accent); border-radius: 0 3px 3px 0; }
+.trk i.neg { background: var(--bad); } .cols { display: flex; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 1px solid var(--line); }
+.cols div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 1px; } .cols div.lo { background: var(--line); }
+.lbl { display: flex; gap: 4px; font-size: 11px; color: var(--muted); margin-bottom: 8px; } .lbl span { flex: 1; text-align: center; }
+#mapa { position: relative; } #mapa svg { width: 100%; height: auto; display: block; } #mapa path { stroke: var(--panel); stroke-width: .4; }
+#tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); padding: 6px 9px; border-radius: 5px; font-size: 12px; display: none; z-index: 20; max-width: 260px; }
+.ramp { display: inline-flex; gap: 2px; vertical-align: middle; } .ramp i { width: 20px; height: 10px; background: var(--ramp); border-radius: 2px; }
+details summary { cursor: pointer; font-weight: 600; } .vazio { color: var(--muted); font-style: italic; }
+@media (prefers-reduced-motion: no-preference) { .cols div, .trk i { transition: height .2s, width .2s; } }
+.sync { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; padding: 0 0 8px; }
+.sync .ponto { width: 7px; height: 7px; flex: none; border-radius: 99px; background: var(--good); }
+.sync.busca .ponto { background: var(--warn); }
+.sync.erro .ponto { background: var(--bad); }
+.sync b { color: var(--fg); font-weight: 500; }
+.aviso-clima { border-left: 4px solid var(--warn); }
+.aviso-clima.critico { border-left-color: var(--bad); }
+.aviso-clima.calmo { border-left-color: var(--good); }
+.lista-clima { margin: 0; padding-left: 18px; font-size: 13px; }
+.lista-clima li { margin: 4px 0; }
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="bar">
+    <div><h1>Inteligência Comercial GenBess</h1><div class="sub" id="atual">carregando…</div></div>
+    <div class="ufs" id="ufs" role="group" aria-label="Estado"></div>
+  </div>
+  <div class="sync" id="sync" role="status" aria-live="polite"><span class="ponto" aria-hidden="true"></span><span id="sync-texto">Atualização automática a cada 1 hora.</span></div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</header>
+<main id="main"><p class="vazio">Carregando os dados…</p></main>
+</div>
+<div id="tip"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf = (v, d = 1) => v == null || isNaN(v) ? "—" : Number(v).toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const R$ = v => v == null ? "—" : Number(v).toLocaleString("pt-BR", {style: "currency", currency: "BRL", maximumFractionDigits: 0});
+const NOMES = {MG: "Minas Gerais", ES: "Espírito Santo", MT: "Mato Grosso", MS: "Mato Grosso do Sul", SP: "São Paulo", RJ: "Rio de Janeiro", GO: "Goiás", DF: "Distrito Federal", BA: "Bahia"};
+const MES = {jan: "janeiro", fev: "fevereiro", mar: "março", abr: "abril", mai: "maio", jun: "junho", jul: "julho", ago: "agosto", set: "setembro", out: "outubro", nov: "novembro", dez: "dezembro"};
+const SERV = ["Venda de geradores", "Manutenção e retrofit", "QTA, painéis e peças", "Eletrocentros", "Locação"];
+let D, uf, aba, geradoAtual = null, hasServer = false, carregandoDados = false;
+const T = n => (D.tabelas[n] || []);
+const TU = n => T(n).filter(r => r.uf === uf);
+const tip = $("#tip");
+const dataCurta = s => { const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : (s || "—"); };
+const hora = s => { const d = new Date(s); return isNaN(d) ? "—" : d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}); };
+const quando = s => { const d = new Date(s); return isNaN(d) ? "—" : d.toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); };
+const nivelClasse = n => /Reforçar/i.test(n || "") ? "bad" : /Atenção/i.test(n || "") ? "warn" : "good";
+document.addEventListener("pointermove", e => {
+  const a = e.target.closest("[data-tip]");
+  if (!a) { tip.style.display = "none"; return; }
+  tip.innerHTML = a.dataset.tip.split("|").map((l, i) => i ? esc(l) : "<b>" + esc(l) + "</b>").join("<br>"); tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+const kpi = (r, v, s) => `<div class="card kpi"><div class="r">${r}</div><div class="v">${v}</div><div class="r">${s || ""}</div></div>`;
+const tabela = (cols, rows, vazio) => rows.length ? `<div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c[2] || ""}">${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.map(r =>
+  `<tr>${cols.map(c => `<td class="${c[2] || ""}">${c[1](r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<p class="vazio">${vazio || "Sem dados."}</p>`;
+const barras = (rows, rot, val, fmt, dica) => { const mx = Math.max(...rows.map(val).map(Math.abs), 1e-9);
+  return rows.map(r => { const v = val(r); return `<div class="row"><span>${esc(rot(r))}</span><div class="trk" data-tip="${esc(dica ? dica(r) : rot(r) + "|" + fmt(v))}"><i class="${v < 0 ? "neg" : ""}" style="width:${Math.max(Math.abs(v) / mx * 100, 1)}%"></i></div><span class="sub n">${fmt(v)}</span></div>`; }).join(""); };
+const aviso = t => `<div class="aviso">${t}</div>`;
+const pend = t => `<div class="card"><h2>${t}</h2><p class="vazio">Ainda sem dados. Esta parte depende de fontes que só o servidor com internet liberada consegue baixar (PNCP, INMET, CAGED, Google Ads); aparece aqui assim que a rodada rodar.</p></div>`;
+const cls = a => /forte|invest|acelera|alta|reforçar/i.test(a || "") ? "good" : /reduz|cai|freia|baixa/i.test(a || "") ? "bad" : "";
+
+function mapa(rows) {
+  const feats = D.malha[uf] || []; const por = new Map(rows.map(r => [String(r.ibge), r]));
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const rings = c => c.forEach(p => Array.isArray(p[0]) ? rings(p) : (x0 = Math.min(x0, p[0]), x1 = Math.max(x1, p[0]), y0 = Math.min(y0, p[1]), y1 = Math.max(y1, p[1])));
+  feats.forEach(f => rings(f.c));
+  const k = Math.cos(((y0 + y1) / 2) * Math.PI / 180), W = 600, H = Math.round(W * (y1 - y0) / ((x1 - x0) * k));
+  const sx = W / ((x1 - x0) * k), P = p => ((p[0] - x0) * k * sx).toFixed(1) + "," + ((y1 - p[1]) * sx).toFixed(1);
+  const ring = r => "M" + r.map(P).join("L") + "Z";
+  const vals = rows.map(r => +r.demanda_pct).filter(v => v > 0).sort((a, b) => a - b);
+  const q = v => { if (!(v > 0)) return .05; const i = vals.findIndex(x => x >= v) / vals.length; return [.12, .25, .4, .6, .8, 1][Math.min(5, Math.floor(i * 6))]; };
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa de ${NOMES[uf]} com a demanda estimada por município">${feats.map(f => { const r = por.get(f.i);
+    const d = (f.t === "Polygon" ? [f.c] : f.c).map(p => p.map(ring).join("")).join("");
+    return `<path d="${d}" fill="var(--ramp)" fill-opacity="${q(r ? +r.demanda_pct : 0)}" data-tip="${esc(r ? `${r.cidade}|${r.regiao}|Demanda: ${nf(r.demanda_pct, 2)}% do estado|Horas sem luz: ${nf(r.dec_h)}` : f.i)}"/>`; }).join("")}</svg>`;
+}
+
+const ABAS = {
+  demanda() {
+    const reg = TU("regioes").sort((a, b) => b.demanda_pct - a.demanda_pct), cid = TU("cidades"), meses = TU("meses").sort((a, b) => a.n - b.n);
+    const st = TU("status")[0] || {}, pico = meses.reduce((a, b) => b.dec_h > a.dec_h ? b : a, meses[0] || {}), vale = meses.reduce((a, b) => b.dec_h < a.dec_h ? b : a, meses[0] || {});
+    const med = [...meses].map(m => m.dec_h).sort((a, b) => a - b)[Math.floor(meses.length / 2)];
+    const mx = Math.max(...meses.map(m => m.dec_h), 1);
+    return `<p class="lead">Em ${NOMES[uf]}, <b>${esc(reg[0]?.regiao)}</b> concentra <b>${nf(reg[0]?.demanda_pct)}%</b> da demanda estimada por geradores, e a falta de luz é maior em <b>${MES[pico.mes] || "—"}</b>.</p>
+    <div class="kpis">${kpi("Cidade com mais demanda", esc(cid[0]?.cidade), nf(cid[0]?.demanda_pct) + "% do estado")}
+      ${kpi("Mês com mais falta de luz", MES[pico.mes] || "—", `${nf(pico.dec_h, 2)} h por consumidor, contra ${nf(vale.dec_h, 2)} h em ${MES[vale.mes] || "—"}`)}
+      ${kpi("Regiões", reg.length, reg.reduce((s, r) => s + r.municipios, 0) + " municípios")}
+      ${kpi("Compras públicas com gerador", st.lic_total ?? 0, st.lic_total ? `${st.lic_novas_7d} novas em 7 dias` : "aguardando a rodada do PNCP")}</div>
+    <div class="g2"><div class="card"><h2>Demanda estimada por município</h2><p class="sub">Quanto mais escuro, maior a parte do estado. Passe o mouse ou toque para ver a cidade.</p><div id="mapa">${mapa(TU("municipios"))}</div>
+      <p class="sub">menor <span class="ramp" style="opacity:1"><i style="opacity:.12"></i><i style="opacity:.25"></i><i style="opacity:.4"></i><i style="opacity:.6"></i><i style="opacity:.8"></i><i></i></span> maior</p></div>
+    <div class="card"><h2>Parte da demanda por região</h2><p class="sub">Soma 100% no estado, com o peso de cada serviço igual ao da verba do plano.</p>
+      ${barras(reg, r => r.regiao, r => r.demanda_pct, v => nf(v) + "%", r => `${r.regiao}|Demanda: ${nf(r.demanda_pct)}% do estado|${r.municipios} municípios|${nf(r.dec_mediana_h)} h sem luz/ano`)}</div></div>
+    <div class="card"><h2>Falta de luz mês a mês</h2><p class="sub">Horas sem luz por consumidor (média de 2024 e 2025 e previsão). Meses acima da mediana em destaque.</p>
+      <div class="cols">${meses.map(m => `<div class="${m.dec_h >= med ? "" : "lo"}" style="height:${m.dec_h / mx * 100}%" data-tip="${MES[m.mes]}|${nf(m.dec_h, 2)} h por consumidor|2024: ${nf(m.dec_2024, 2)} · 2025: ${nf(m.dec_2025, 2)} · 2026: ${nf(m.dec_2026, 2)}"></div>`).join("")}</div>
+      <div class="lbl">${meses.map(m => `<span>${m.mes}</span>`).join("")}</div></div>
+    <div class="card"><h2>Cada região, serviço por serviço</h2><p class="sub">Parte do estado (%) em cada serviço e horas sem luz por ano.</p>
+      ${tabela([["Região", r => esc(r.regiao)], ...SERV.map(s => [s.split(",")[0].replace(" de geradores", ""), r => nf(r[s]), "n"]), ["Horas sem luz/ano", r => nf(r.dec_mediana_h), "n"]], reg)}</div>
+    <div class="card"><h2>As 30 cidades com mais demanda</h2><p class="sub">Horas sem luz = DEC médio por consumidor no ano. Com * é estimado pela região vizinha.</p>
+      ${tabela([["#", r => r.posicao, "n"], ["Cidade", r => esc(r.cidade)], ["Região", r => esc(r.regiao)], ["Parte do estado (%)", r => nf(r.demanda_pct, 2), "n"], ["Horas sem luz/ano", r => nf(r.dec_h) + (r.dec_estimado ? "*" : ""), "n"], ["Compras públicas", r => r.licitacoes, "n"]], cid)}</div>
+    <div><h2>Onde cada serviço tem mais demanda</h2><div class="g3">${SERV.map(s => `<div class="card"><h3>${s}</h3>${tabela([["Cidade", r => `${r.posicao}. ${esc(r.cidade)}`], ["% do estado", r => nf(r.parte_pct), "n"]], TU("servicos").filter(r => r.servico === s))}</div>`).join("")}</div></div>
+    <div class="card"><h2>Compras públicas com gerador</h2>${tabela([["Publicação", r => esc(r.data)], ["Cidade", r => esc(r.cidade)], ["Tipo", r => esc(r.tipo)], ["Objeto", r => r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.objeto)}</a>` : esc(r.objeto)], ["Valor", r => R$(r.valor), "n"]], TU("licitacoes"), "Aguardando a primeira rodada do PNCP no servidor.")}</div>
+    <div class="card"><h2>Cliques por cidade no Google Ads</h2>${tabela([["#", r => r.posicao, "n"], ["Cidade", r => esc(r.cidade)], ["2024", r => nf(r.cliques_2024, 0), "n"], ["2025", r => nf(r.cliques_2025, 0), "n"], ["2026", r => nf(r.cliques_2026, 0), "n"], ["Projeção 2027", r => nf(r.projecao_2027, 0), "n"]], TU("cliques"), "Aguardando o relatório de locais do Google Ads.")}</div>`;
+  },
+  investir() {
+    const reg = TU("cruzamento_regioes").sort((a, b) => a.posicao - b.posicao), ac = TU("cruzamento_acoes"), f27 = TU("cruzamento_2027").sort((a, b) => a.posicao - b.posicao), meses = TU("cruzamento_meses").sort((a, b) => a.n - b.n), prod = T("cruzamento_produtos");
+    const usados = D.meta.cruzamento_regioes?.["Sinais usados nesta rodada"] || "";
+    return `<p class="lead">Cada região recebe uma nota de 0 a 100 juntando mercado, falta de luz, crescimento, energia e (quando houver) compras públicas e cliques. A verba sugerida concentra nas melhores. São sugestões: o robô não mexe no Google Ads.</p>
+    ${usados ? `<p class="sub">Sinais usados nesta rodada: ${esc(usados)}. Os que faltam saem da conta e os pesos se redistribuem.</p>` : ""}
+    <div class="g2"><div class="card"><h2>Nota agora e verba sugerida</h2>${barras(reg, r => r.regiao, r => r.nota_agora, v => nf(v, 0), r => `${r.regiao}|Nota agora: ${nf(r.nota_agora)}|Verba sugerida: ${nf(r.verba_pct)}%|${r.por_que || ""}`)}</div>
+    <div class="card"><h2>Calendário da verba</h2><p class="sub">Índice 1,0 = mês médio. Acima, aumentar a verba.</p><div class="cols">${meses.map(m => `<div class="${m.indice >= 1 ? "" : "lo"}" style="height:${m.indice / Math.max(...meses.map(x => x.indice)) * 100}%" data-tip="${MES[m.mes]}|Índice ${nf(m.indice, 2)}|${m.ajuste_verba}"></div>`).join("")}</div><div class="lbl">${meses.map(m => `<span>${m.mes}</span>`).join("")}</div></div></div>
+    <div class="card"><h2>O que fazer em cada região</h2>${tabela([["#", r => r.posicao, "n"], ["Região", r => esc(r.regiao)], ["Ação", r => `<span class="pill ${cls(r.acao)}">${esc(r.acao)}</span>`], ["Verba", r => nf(r.verba_pct) + "%", "n"], ["Melhores meses", r => esc(r.melhores_meses)], ["O que fazer", r => esc(r.o_que_fazer)]], ac)}</div>
+    <div class="card"><h2>Nota prevista para 2027</h2><p class="sub">Usa a falta de luz prevista pela ANEEL, o saldo de empregos previsto e os cliques projetados.</p>
+      ${tabela([["#", r => r.posicao, "n"], ["Região", r => esc(r.regiao)], ["Nota 2027", r => nf(r.nota_2027), "n"], ["Nota hoje", r => nf(r.nota_hoje), "n"], ["Tendência", r => `<span class="pill ${cls(r.tendencia)}">${esc(r.tendencia)}</span>`], ["Falta de luz 2027", r => nf(r.falta_luz_2027_pct) + "%", "n"], ["Meses fortes", r => esc(r.meses_fortes_2027)], ["Por quê", r => esc(r.por_que)]], f27)}</div>
+    <div class="card"><h2>Melhores regiões por produto</h2>${tabela([["Produto", r => esc(r.produto)], ["Regiões líderes", r => esc(r.melhores_regioes)], ["Editais", r => r.editais ?? "—", "n"]], prod)}</div>`;
+  },
+  energia() {
+    const reg = TU("energia_regioes").sort((a, b) => b.crescimento_pct - a.crescimento_pct), es = TU("energia_estado")[0] || {}, cid = TU("energia_cidades").slice(0, 15);
+    const nv = n => /forte/i.test(n) ? "good" : /alta/i.test(n) ? "good" : /queda|baixa/i.test(n) ? "bad" : "";
+    return `<p class="lead">Aumento estimado do consumo de energia por região: crescimento dos consumidores ligados em 12 meses mais a variação do consumo por consumidor no estado (ANEEL). A rede fica "No limite" quando 15% ou mais dos alimentadores passam de 80% da capacidade.</p>
+    <div class="kpis">${kpi("Consumidores", nf(es.consumidores, 0), `+${nf(es.novos_consumidores_12m, 0)} em 12 meses (${nf(es.cresc_consumidores_pct)}%)`)}
+      ${kpi("Consumo em 12 meses", nf(es.total_12m_gwh, 0) + " GWh", `${nf(es.cresc_total_pct)}% sobre o ano anterior`)}
+      ${kpi("Indústria", nf(es.cresc_industrial_pct) + "%", nf(es.industrial_12m_gwh, 0) + " GWh")}
+      ${kpi("Rede", `${nf(es.alimentadores_acima_80_pct)}%`, "dos alimentadores acima de 80%; " + (es.regioes_rede_limite || 0) + " região(ões) no limite")}</div>
+    <div class="card"><h2>Aumento da demanda de energia por região (% ao ano)</h2>${barras(reg, r => r.regiao, r => r.crescimento_pct, v => nf(v) + "%", r => `${r.regiao}|${r.nivel}|Rede: ${r.rede}|${r.sugestao || ""}`)}</div>
+    <div class="card"><h2>Situação e sugestão por região</h2>${tabela([["Região", r => esc(r.regiao)], ["Demanda", r => `<span class="pill ${nv(r.nivel)}">${esc(r.nivel)}</span>`], ["Rede", r => `<span class="pill ${/limite/i.test(r.rede) ? "bad" : /aten/i.test(r.rede) ? "warn" : ""}">${esc(r.rede)}</span>`], ["Cresc. consumidores", r => nf(r.cresc_consumidores_pct) + "%", "n"], ["Sugestão", r => esc(r.sugestao)]], reg)}</div>
+    <div class="card"><h2>Cidades com mais demanda de energia</h2>${tabela([["Cidade", r => esc(r.cidade)], ["Região", r => esc(r.regiao)], ["Consumidores", r => nf(r.consumidores, 0), "n"], ["Novos em 12 meses", r => nf(r.novos_consumidores_12m, 0), "n"], ["Rede carregada", r => nf(r.carregamento_medio_pct) + "%", "n"]], cid)}</div>
+    <p class="sub">Dados até ${esc(D.meta.energia_regioes?.["Dados até"] || "—")}. A carga diária do ONS entra quando o servidor conseguir baixá-la.</p>`;
+  },
+  luz() {
+    const dec = TU("dec_regioes");
+    const tr = v => v == null ? "—" : `<span class="pill ${v > 0 ? "good" : v < 0 ? "bad" : ""}">${v > 0 ? "▲ " : v < 0 ? "▼ " : ""}${nf(Math.abs(v))}%</span>`;
+    return `<p class="lead">Horas sem luz por consumidor em cada região (ANEEL). Mais quedas significam mais procura por gerador, então a seta para cima (verde) é oportunidade.</p>
+    <div class="card">${tabela([["Região", r => esc(r.regiao)], ["2024", r => nf(r.ano_2024, 1), "n"], ["2025", r => nf(r.ano_2025, 1), "n"], ["2026 (estimado)", r => nf(r.estimado_2026, 1), "n"], ["Previsto 2027", r => nf(r.previsto_2027, 1), "n"], ["2025 vs 2024", r => tr(r.var_25_24), "n"], ["2026 vs 2025", r => tr(r.var_26_25), "n"], ["2027 vs 2026", r => tr(r.var_27_26), "n"]], dec)}</div>
+    <p class="sub">${esc(D.meta.dec_regioes?.["Observação"] || "")}</p>`;
+  },
+  robo() {
+    const d = D.robo; if (!d) return "";
+    const k = d.kpis, SIT = {em_alta: ["▲ Em alta", "good"], estavel: ["● Estável", ""], em_queda: ["▼ Em queda", "bad"], sem_dados: ["○ Sem dados", ""]};
+    const gasto = d.campanhas.map(c => ({...c}));
+    return `${d.demo ? aviso("<b>Dados de demonstração.</b> Os números desta aba foram inventados para mostrar o robô funcionando. Não dizem nada sobre o mercado real. Nesta versão o robô só observa e nunca altera o Google Ads.") : ""}
+    <div class="kpis">${kpi("Cliques válidos (24h)", k.validos_24h, `${k.suspeitos_24h} suspeitos · ${k.invalidos_24h} inválidos`)}${kpi("Anúncios disparados (7 dias)", k.disparos_7d, "termo e região atingiram o gatilho")}${kpi("Aguardando aprovação", k.anuncios_aguardando, "anúncios escritos pelo Claude")}${kpi("Gasto do mês", R$(k.gasto_mes), `projeção ${R$(k.projecao_mes)} de ${R$(k.teto_mes)}`)}</div>
+    <div class="g2"><div class="card"><h2>Verba gasta no mês por campanha</h2>${barras(gasto, c => c.nome, c => c.gasto, R$, c => `${c.nome}|Gasto ${R$(c.gasto)} de ${R$(c.planejado)}`)}</div>
+    <div class="card"><h2>Horários de pico</h2><p class="sub">Cliques válidos por hora, 7 dias.</p><div class="cols">${d.picos.map((n, h) => `<div style="height:${n / Math.max(...d.picos, 1) * 100}%" data-tip="${h}h|${n} cliques válidos"></div>`).join("")}</div><div class="lbl">${d.picos.map((_, h) => `<span>${h % 3 ? "" : h}</span>`).join("")}</div></div></div>
+    <div class="card"><h2>Regiões: situação e verba</h2>${tabela([["Região", r => esc(r.nome)], ["Situação", r => `<span class="pill ${SIT[r.situacao][1]}">${SIT[r.situacao][0]}</span>`], ["Variação", r => r.variacao == null ? "—" : (r.variacao > 0 ? "+" : "") + nf(r.variacao * 100, 0) + "%", "n"], ["Verba inicial", r => R$(r.verba_inicial), "n"], ["Verba sugerida", r => R$(r.verba_proposta), "n"]], d.regioes)}</div>
+    <div class="card"><h2>Anúncios escritos pelo Claude</h2>${d.anuncios.length ? d.anuncios.map(a => `<details><summary>${esc(a.termo)} · ${esc(a.cidade)} (${esc(a.regiao)})</summary><div class="g2"><div><h3>Títulos</h3><ol>${a.titulos.map(t => `<li>${esc(t)} <span class="sub">${t.length}/30</span></li>`).join("")}</ol></div><div><h3>Descrições</h3><ol>${a.descricoes.map(t => `<li>${esc(t)} <span class="sub">${t.length}/90</span></li>`).join("")}</ol></div></div></details>`).join("") : `<p class="vazio">Nenhum anúncio ainda.</p>`}
+      <p class="sub">${hasServer ? '<a href="/robo">Abrir o painel do robô para aprovar ou recusar anúncios</a>.' : 'Aprovar e recusar anúncios exige o painel do servidor do robô (com senha). Aqui é só leitura.'}</p></div>
+    <div class="card"><h2>O que o robô faria</h2>${tabela([["Quando", r => esc(String(r.momento).slice(0, 16).replace("T", " "))], ["Ação", r => esc(r.tipo)], ["Onde", r => esc(r.alvo)], ["Detalhe", r => esc(r.detalhe)]], d.recomendacoes.slice(0, 20))}</div>`;
+  },
+  fontes() {
+    const meta = D.meta.regioes || {};
+    return `${pend("Clima e alertas (INMET)")}${pend("Produtos e concorrentes (PNCP)")}${pend("Contratações e demissões (Novo CAGED)")}
+    <div class="card"><h2>Fontes e método</h2><p>${esc(meta["Fontes"] || "")}</p><p class="sub">${esc(meta["Observação"] || "")}</p>
+    <p class="sub">A demanda estimada é um potencial calculado a partir de empregos por setor (IBGE CEMPRE 2024), energia solar instalada (ANEEL) e quedas de luz, não o volume de buscas. Só entram dados de 2024 em diante.</p></div>`;
+  },
+};
+const NOMES_ABA = {demanda: "Demanda", investir: "Onde investir", energia: "Energia", luz: "Falta de luz", clima: "Clima", robo: "Robô de tráfego", fontes: "Outras fontes"};
+
+function desenhar() {
+  $("#ufs").innerHTML = D.ufs.map(u => `<button aria-pressed="${u === uf}" data-uf="${u}" title="${NOMES[u]}">${u}</button>`).join("");
+  const abas = Object.keys(NOMES_ABA).filter(a => (a !== "robo" || D.robo) && (a !== "clima" || T("clima_regioes").length || T("clima_alertas").length));
+  $("#tabs").innerHTML = abas.map(a => `<button role="tab" aria-selected="${a === aba}" data-aba="${a}">${NOMES_ABA[a]}</button>`).join("");
+  $("#main").innerHTML = ABAS[aba]();
+  const st = TU("status")[0];
+  $("#atual").textContent = (st ? `${NOMES[uf]} · dados calculados em ${new Date(st.atualizado_em).toLocaleString("pt-BR")}` : NOMES[uf]);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-uf],button[data-aba]"); if (!b) return;
+  if (b.dataset.uf) uf = b.dataset.uf; else { aba = b.dataset.aba; try { history.replaceState(null, "", "#" + aba); } catch (_) {} }
+  desenhar();
+});
+addEventListener("hashchange", () => { const a = location.hash.slice(1); if (D && ABAS[a] && a !== aba && (a !== "robo" || D.robo)) { aba = a; desenhar(); } });
+</script>
+<script src="extra.js"></script>
+</body>
+</html>

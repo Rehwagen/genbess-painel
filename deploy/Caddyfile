@@ -1,0 +1,17 @@
+# Caddy: coloca HTTPS automático (certificado gratuito) na frente do robô.
+# Troque robo.SEUDOMINIO.com.br pelo endereço real e SENHA_CRIPTOGRAFADA
+# pelo resultado de:  caddy hash-password
+robo.SEUDOMINIO.com.br {
+	# aberto ao público: só o aviso de clique enviado pelo site
+	handle /api/clique {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	# todo o resto (painel) pede usuário e senha
+	handle {
+		basicauth {
+			genbess SENHA_CRIPTOGRAFADA
+		}
+		reverse_proxy 127.0.0.1:8080
+	}
+}

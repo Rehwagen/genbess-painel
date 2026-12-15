@@ -1,0 +1,3 @@
+# Modo análise (mapa de demanda com dados públicos)
+pandas>=2.2
+pyarrow>=15

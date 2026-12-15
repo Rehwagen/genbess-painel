@@ -1,0 +1,7 @@
+# Robô de tráfego pago GenBess
+pydantic>=2.7
+anthropic>=2.20          # Claude API (anúncios)
+google-ads>=35.0         # Google Ads API (somente leitura nesta versão)
+
+# testes
+pytest>=8

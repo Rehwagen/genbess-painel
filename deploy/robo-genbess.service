@@ -1,0 +1,22 @@
+# Serviço do robô: liga junto com o servidor e reinicia sozinho se cair.
+# Instalado pelo deploy/instalar.sh em /etc/systemd/system/robo-genbess.service
+[Unit]
+Description=Robo de trafego pago GenBess (modo observar)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=robo
+WorkingDirectory=/opt/robo-genbess
+ExecStart=/opt/robo-genbess/.venv/bin/python -m robo_genbess site
+Restart=always
+RestartSec=10
+Environment=TZ=America/Sao_Paulo
+# proteção extra
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/robo-genbess/dados
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
