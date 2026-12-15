@@ -2,6 +2,8 @@
 
 Página web de inteligência comercial (demanda por região, energia, falta de luz, clima e prioridade de verba) e robô de tráfego pago em **modo observar**.
 
+**Página publicada:** https://rehwagen.github.io/genbess-painel/ (somente leitura; atualizada de hora em hora pelo GitHub Actions). O painel completo do robô, com aprovação de anúncios, roda no servidor local em `/robo`.
+
 ## O que está no ar
 
 - **Página principal** (`/`): a página original do Claude, agora servida pela aplicação, com as abas Demanda, Onde investir, Energia, Falta de luz, Clima, Robô de tráfego e Outras fontes.

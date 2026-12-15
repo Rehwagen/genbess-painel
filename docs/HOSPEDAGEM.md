@@ -64,7 +64,7 @@ Siga [SERVIDOR.md](SERVIDOR.md). O serviço usa `python -m robo_genbess site`; o
 
 ## 4. GitHub Pages (página estática, sem servidor)
 
-O fluxo `.github/workflows/publicar-pagina.yml` recalcula os dados de hora em hora e publica a página e o `dados.json` no GitHub Pages. É a opção mais barata, mas:
+O fluxo `.github/workflows/publicar-pagina.yml` recalcula os dados de hora em hora e publica a página e o `dados.json` no GitHub Pages. Endereço publicado atual: **https://rehwagen.github.io/genbess-painel/** (repositório `Rehwagen/genbess-painel`). É a opção mais barata, mas:
 
 - o repositório precisa ser público (ou a conta ter plano que permita Pages em repositório privado);
 - a página fica somente para leitura: aprovar/recusar anúncios e o ciclo ao vivo do robô continuam dependendo de um servidor com `/robo`.
