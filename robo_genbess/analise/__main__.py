@@ -50,10 +50,13 @@ def main(argv=None) -> None:
     ap.add_argument("--saida", type=Path, default=Path("dados/analise"))
     ap.add_argument("--dias", type=int, default=10)
     ap.add_argument("--cliques", type=Path, help="CSV de locais (cidades) exportado do Google Ads")
+    ap.add_argument("--bases-locais", action="store_true", help="no passo energia, usa as bases da ANEEL disponíveis em disco")
     ap.add_argument("--limite", type=float, default=480, help="segundos no máximo para buscar no PNCP")
     ap.add_argument("--historico-clima", type=Path, help="arquivo onde o robô acumula o clima de cada rodada")
     ap.add_argument("--ufs", default=",".join(ESTADOS), help="estados separados por vírgula, ex.: MG,SP,RJ")
     a = ap.parse_args(argv)
+    if a.bases_locais and a.passo != "energia":
+        ap.error("--bases-locais é uma opção do passo energia")
     ufs = tuple(u.strip().upper() for u in a.ufs.split(",") if u.strip())
     hist = _ler(a.historico)
 
@@ -70,7 +73,8 @@ def main(argv=None) -> None:
         print(json.dumps(rodar(ufs, hist, a.saida, a.historico_clima), ensure_ascii=False))
     elif a.passo == "energia":
         from .energia import rodar as rodar_energia
-        print(json.dumps(rodar_energia(ufs, hist, a.saida), ensure_ascii=False))
+        print(json.dumps(rodar_energia(ufs, hist, a.saida, atualizar=not a.bases_locais,
+                                      consultar_ons=not a.bases_locais), ensure_ascii=False))
     elif a.passo == "buscas":
         from .buscas import DataForSEO, mapear
         from .demanda import calcular

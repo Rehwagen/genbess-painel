@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import os
 import re
 import time
 import unicodedata
@@ -22,7 +23,7 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
-BASE = Path(__file__).parent / "base"
+BASE = Path(os.environ.get("GENBESS_BASE_ANALISE", Path(__file__).parent / "base"))
 IBGE = "https://servicodados.ibge.gov.br/api"
 
 UFS = {"RO": 11, "AC": 12, "AM": 13, "RR": 14, "PA": 15, "AP": 16, "TO": 17, "MA": 21, "PI": 22, "CE": 23, "RN": 24,
@@ -172,7 +173,7 @@ def _dec_conj_mensal(p):
 
 
 def atualizar_dec(uf: str, cont: Path) -> dict:
-    """Atualiza só a falta de luz mês a mês (dec_mensal) de um estado, com o arquivo de continuidade da ANEEL.
+    """Atualiza a falta de luz mensal e anual de um estado com o arquivo de continuidade da ANEEL.
 
     As distribuidoras do estado são as que já estão na base (dec_conj). Roda quando a ANEEL publica meses novos.
     """
@@ -182,17 +183,49 @@ def atualizar_dec(uf: str, cont: Path) -> dict:
     agentes = set(pd.read_csv(pasta / "dec_conj.csv.gz").SigAgente.str.strip())
     c = pd.read_parquet(cont, columns=["SigAgente", "IdeConjUndConsumidoras", "DscConjUndConsumidoras", "SigIndicador",
                                        "AnoIndice", "NumPeriodoIndice", "VlrIndiceEnviado"])
-    c = c[c.SigIndicador.isin(["DEC", "NumCon"]) & c.AnoIndice.isin(ANOS_DEC)]
+    c = c[c.SigIndicador.isin(["DEC", "FEC", "NumCon"]) & c.AnoIndice.isin(ANOS_DEC)]
     c = c.assign(SigAgente=c.SigAgente.str.strip())
     c = c[c.SigAgente.isin(agentes)]
     p = c.pivot_table(index=["SigAgente", "IdeConjUndConsumidoras", "DscConjUndConsumidoras", "AnoIndice", "NumPeriodoIndice"],
                       columns="SigIndicador", values="VlrIndiceEnviado", aggfunc="last").reset_index()
-    for col in ("DEC", "NumCon"):
+    for col in ("DEC", "FEC", "NumCon"):
         p[col] = pd.to_numeric(p[col].astype(str).str.replace(",", "."), errors="coerce")
     mens = _dec_mensal(p)
     mens.to_csv(pasta / "dec_mensal.csv.gz", compression="gzip")
     _dec_conj_mensal(p).to_csv(pasta / "dec_conj_mensal.csv.gz", compression="gzip", index=False)
+    chaves = ["SigAgente", "IdeConjUndConsumidoras", "DscConjUndConsumidoras", "AnoIndice"]
+    completos = p[p.AnoIndice.isin([2024, 2025])].dropna(subset=["DEC", "FEC", "NumCon"])
+    anual = completos.groupby(chaves, as_index=False).agg(
+        DEC=("DEC", "sum"), FEC=("FEC", "sum"), NumCon=("NumCon", "mean"), meses=("NumPeriodoIndice", "nunique"),
+    )
+    anual[anual.meses.eq(12)].to_csv(pasta / "dec_conj_anual.csv.gz", compression="gzip", index=False)
     return {"uf": uf, "meses_2026": int(mens["2026"].notna().sum()) if "2026" in mens else 0}
+
+
+def atualizar_solar(ufs, arquivo: Path) -> dict:
+    """Soma a potência fotovoltaica do cadastro, por município e data da base."""
+    import pandas as pd
+
+    colunas = ["DatGeracaoConjuntoDados", "SigUF", "CodMunicipioIbge",
+               "SigTipoGeracao", "MdaPotenciaInstaladaKW"]
+    gd = pd.read_parquet(arquivo, columns=colunas, filters=[("SigTipoGeracao", "=", "UFV")])
+    gd = gd[gd.SigUF.isin(ufs)].copy()
+    data = pd.to_datetime(gd.DatGeracaoConjuntoDados, errors="coerce").max()
+    if pd.isna(data) or set(gd.SigUF) != set(ufs):
+        raise ValueError("Cadastro UFV sem data de referência ou sem todos os estados solicitados.")
+    gd["kw"] = pd.to_numeric(gd.MdaPotenciaInstaladaKW.astype(str).str.replace(",", "."), errors="coerce")
+    gd["ibge"] = pd.to_numeric(gd.CodMunicipioIbge, errors="coerce").astype("Int64")
+    carimbo = data.date().isoformat()
+    contagem = {}
+    for uf, dados in gd.dropna(subset=["ibge", "kw"]).groupby("SigUF"):
+        quadro = dados.groupby("ibge").kw.sum().round(2).rename("gd_solar_kw").to_frame()
+        quadro["solar_ate"] = carimbo
+        destino = BASE / uf / "gd_solar.csv.gz"
+        temporario = destino.with_suffix(".tmp")
+        quadro.to_csv(temporario, compression="gzip")
+        temporario.replace(destino)
+        contagem[uf] = len(quadro)
+    return {"data_base": carimbo, "municipios": contagem}
 
 
 def montar(uf: str, dir_aneel: Path) -> dict:
@@ -207,8 +240,14 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m robo_genbess.analise.base_estados")
     ap.add_argument("ufs", nargs="+")
     ap.add_argument("--aneel", type=Path, required=True, help="pasta com gd.parquet e cont.parquet da ANEEL")
-    ap.add_argument("--so-dec", action="store_true", help="atualiza só a falta de luz mês a mês (precisa só do cont.parquet)")
+    ap.add_argument("--so-dec", action="store_true", help="atualiza a falta de luz mensal e anual (cont.parquet)")
+    ap.add_argument("--so-solar", action="store_true", help="atualiza só a potência fotovoltaica acumulada (gd.parquet)")
     a = ap.parse_args(argv)
+    if a.so_solar:
+        if a.so_dec:
+            ap.error("Use apenas um dos modos de atualização.")
+        print(json.dumps(atualizar_solar(tuple(uf.upper() for uf in a.ufs), a.aneel / "gd.parquet")))
+        return
     if a.so_dec:
         for uf in a.ufs:
             print(json.dumps(atualizar_dec(uf.upper(), a.aneel / "cont.parquet"), ensure_ascii=False), flush=True)

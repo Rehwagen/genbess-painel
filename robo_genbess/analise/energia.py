@@ -511,7 +511,7 @@ def _ler(uf: str, nome: str, **kw) -> pd.DataFrame:
     return pd.read_csv(arq, **kw) if arq.exists() else pd.DataFrame()
 
 
-def rodar(ufs, hist, pasta, atualizar: bool = True) -> dict:
+def rodar(ufs, hist, pasta, atualizar: bool = True, consultar_ons: bool = True) -> dict:
     """Atualiza as bases da ANEEL se houver publicação nova, lê a carga do ONS e grava as tabelas de energia."""
     from .demanda import calcular, pasta_uf
 
@@ -524,11 +524,12 @@ def rodar(ufs, hist, pasta, atualizar: bool = True) -> dict:
             aneel = atualizar_bases(ufs)
         except Exception as e:  # ANEEL fora do ar: segue com a base do repositório
             avisos.append(f"ANEEL: {e}")
-    try:
-        ons = resumo_ons(carga_ons())
-    except Exception as e:
-        ons = {}
-        avisos.append(f"ONS: {e}")
+    ons = {}
+    if consultar_ons:
+        try:
+            ons = resumo_ons(carga_ons())
+        except Exception as e:
+            avisos.append(f"ONS: {e}")
     agora = datetime.now(BRT)
     juntas: dict[str, list] = {"energia_regioes": [], "energia_cidades": [], "energia_estado": [], "energia_mensal": []}
     for uf in ufs:
@@ -554,7 +555,10 @@ def rodar(ufs, hist, pasta, atualizar: bool = True) -> dict:
     }
     tam = {}
     for nome, rows in juntas.items():
-        meta = [{"label": "Fonte", "value": "ANEEL (consumidores por conjunto, alimentadores INDGER, mercado SAMP) e ONS (carga diária)"},
+        fonte = "ANEEL (consumidores por conjunto, alimentadores INDGER, mercado SAMP)"
+        if ons:
+            fonte += " e ONS (carga diária)"
+        meta = [{"label": "Fonte", "value": fonte},
                 {"label": "Atualizado em", "value": agora.strftime("%d/%m/%Y %H:%M") + " (Brasília)"},
                 {"label": "Dados até", "value": datas + (f"; ONS até {ons.get('ons_ate')}" if ons else "")},
                 {"label": "Observação", "value": obs[nome]}]

@@ -22,11 +22,22 @@ from .base_estados import BASE, atualizar_dec
 CKAN = "https://dadosabertos.aneel.gov.br/api/3/action/package_show?id=indicadores-coletivos-de-continuidade-dec-e-fec"
 RECURSO = "indicadores-continuidade-coletivos-2020-2029.parquet"
 CARIMBO = BASE / "aneel_dec.json"
-UFS = ("MG", "ES", "MT", "MS")
+UFS = ("MG", "ES", "MT", "MS", "SP", "RJ", "GO", "DF", "BA")
 
 
-def _carimbo_repo() -> str:
-    return json.loads(CARIMBO.read_text()).get("publicado_em", "") if CARIMBO.exists() else ""
+def _carimbo_repo() -> dict:
+    return json.loads(CARIMBO.read_text(encoding="utf-8")) if CARIMBO.exists() else {}
+
+
+def aplicar_publicacao(ufs, arquivo, publicado):
+    carimbo = _carimbo_repo()
+    por_uf = carimbo.get("estados", {})
+    meses = {uf: atualizar_dec(uf, arquivo)["meses_2026"] for uf in ufs}
+    por_uf.update(dict.fromkeys(ufs, publicado))
+    temporario = CARIMBO.with_suffix(".tmp")
+    temporario.write_text(json.dumps({"publicado_em": max(por_uf.values()), "estados": por_uf}), encoding="utf-8")
+    temporario.replace(CARIMBO)
+    return meses
 
 
 def publicacao_aneel() -> tuple[str, str]:
@@ -42,16 +53,20 @@ def publicacao_aneel() -> tuple[str, str]:
 def atualizar(ufs=UFS, pasta: Path = Path("/home/user/aneel")) -> dict:
     publicado, url = publicacao_aneel()
     atual = _carimbo_repo()
-    if publicado <= atual:
-        return {"atualizado": False, "publicado_em": publicado, "base": atual}
+    por_uf = atual.get("estados", {})
+    pendentes = [uf for uf in ufs if por_uf.get(uf, "") < publicado
+                 or not (BASE / uf / "dec_mensal.csv.gz").exists()
+                 or not (BASE / uf / "dec_conj_mensal.csv.gz").exists()
+                 or not (BASE / uf / "dec_conj_anual.csv.gz").exists()]
+    if not pendentes:
+        return {"atualizado": False, "publicado_em": publicado}
     pasta.mkdir(parents=True, exist_ok=True)
     destino = pasta / "cont.parquet"
     req = urllib.request.Request(url, headers={"User-Agent": "robo-genbess/1.0"})
     with urllib.request.urlopen(req, timeout=600) as r, open(destino, "wb") as f:
         while bloco := r.read(1 << 20):
             f.write(bloco)
-    meses = {uf: atualizar_dec(uf, destino)["meses_2026"] for uf in ufs}
-    CARIMBO.write_text(json.dumps({"publicado_em": publicado}))
+    meses = aplicar_publicacao(pendentes, destino, publicado)
     return {"atualizado": True, "publicado_em": publicado, "meses_2026": meses}
 
 

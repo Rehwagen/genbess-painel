@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102c26">
+  <title>Inteligência Comercial | GenBess</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="painel.css">
+  <script type="module" src="painel.js"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="topo">
+    <div class="limite topo-conteudo">
+      <a href="./" class="marca"><b>Gen<span>Bess</span></b><span class="marca-area">Inteligência Comercial</span></a>
+      <nav aria-label="Seções do painel">
+        <a href="#demanda">Demanda</a>
+        <a href="#energia">Energia</a>
+        <a href="#cliques">Cliques</a>
+        <a href="#compras">Compras públicas</a>
+      </nav>
+    </div>
+  </header>
+  <main id="conteudo" class="limite">
+    <section class="abertura" aria-labelledby="titulo">
+      <div>
+        <p class="sobretitulo">Análise de mercado <span>·</span> 2024–2027</p>
+        <h1 id="titulo">Onde está a procura<br class="desktop"> por geradores?</h1>
+        <p class="introducao">Demanda por município, sazonalidade da falta de luz e compras públicas para orientar a atuação comercial.</p>
+      </div>
+      <div class="filtro">
+        <label for="estado">Estado em análise</label>
+        <select id="estado" disabled><option>Carregando…</option></select>
+        <small id="atualizacao">Carregando exportação local…</small>
+      </div>
+    </section>
+
+    <p id="carregamento" class="aviso" role="status">Carregando o painel…</p>
+    <noscript><p class="aviso">Ative o JavaScript para visualizar o painel.</p></noscript>
+    <div id="painel" hidden>
+      <section id="demanda" aria-labelledby="titulo-demanda">
+        <div class="secao-titulo">
+          <h2 id="titulo-demanda">Demanda por geradores</h2>
+          <p id="resumo"></p>
+        </div>
+        <div class="indicadores" id="indicadores"></div>
+        <div class="visao">
+          <article class="cartao mapa-cartao">
+            <h3 id="mapa-titulo">Mapa da demanda por município</h3>
+            <p class="sub" id="mapa-descricao"></p>
+            <div id="mapa" aria-labelledby="mapa-titulo"></div>
+            <div class="mapa-rodape">
+              <div id="legenda" class="legenda" aria-label="Intensidade da demanda, menor a maior"></div>
+              <div class="municipio-campo">
+                <label for="municipio">Explorar município</label>
+                <input id="municipio" type="search" list="municipios" placeholder="Buscar pelo nome" autocomplete="off">
+                <datalist id="municipios"></datalist>
+              </div>
+            </div>
+            <p class="municipio-info sub" id="municipio-info" aria-live="polite">Selecione ou busque um município.</p>
+          </article>
+          <article class="cartao regioes-cartao">
+            <h3>Participação por região</h3>
+            <p class="sub">Percentual da demanda estimada no estado.</p>
+            <div id="barras-regioes" class="barras"></div>
+          </article>
+        </div>
+        <div id="tabelas-demanda" class="pilha"></div>
+        <h3 class="servicos-titulo">Onde cada serviço tem mais demanda</h3>
+        <p class="sub">Até seis municípios com a maior participação no estado por serviço.</p>
+        <div id="servicos" class="servicos"></div>
+      </section>
+
+      <section id="energia" aria-labelledby="titulo-energia">
+        <div class="secao-titulo">
+          <h2 id="titulo-energia">Falta de luz, energia e clima</h2>
+          <p>Indicadores por consumidor, evolução da rede e alertas regionais.</p>
+        </div>
+        <article class="cartao">
+          <h3>Falta de luz mês a mês</h3>
+          <p class="sub">Horas sem luz por consumidor. As barras mais escuras marcam valores iguais ou acima da mediana.</p>
+          <label class="campo-serie" for="serie-dec">Série <select id="serie-dec"></select></label>
+          <div id="barras-meses" class="colunas"></div>
+        </article>
+        <div id="tabelas-energia" class="pilha"></div>
+      </section>
+
+      <section id="cliques" aria-labelledby="titulo-cliques">
+        <div class="secao-titulo">
+          <h2 id="titulo-cliques">Cliques no Google Ads</h2>
+          <p>Relatório de locais do usuário e projeção para 2027.</p>
+        </div>
+        <div id="tabelas-cliques" class="pilha"></div>
+      </section>
+
+      <section id="compras" aria-labelledby="titulo-compras">
+        <div class="secao-titulo">
+          <h2 id="titulo-compras">Compras públicas</h2>
+          <p>Pregões e dispensas do PNCP relacionados a geradores, QTA e subestações.</p>
+          <p id="cobertura-pncp" class="sub"></p>
+        </div>
+        <div id="tabelas-compras" class="pilha"></div>
+      </section>
+
+      <section id="metodo" class="cartao metodo" aria-label="Recomendações e metodologia">
+        <details id="coletas" hidden>
+          <summary>Últimas coletas das fontes públicas</summary>
+          <ul id="coletas-lista"></ul>
+        </details>
+        <details id="recomendacoes">
+          <summary>O que a análise sugere para Minas Gerais</summary>
+          <ul>
+            <li>Grande BH lidera nos serviços. Zona da Mata, Sul de Minas, Triângulo e Vale do Aço também se destacam.</li>
+            <li>O Quadrilátero se destaca em eletrocentros e manutenção pesada pela presença da mineração.</li>
+            <li>A análise sugere antecipar campanhas de venda e QTA para agosto a outubro e priorizar manutenção corretiva e locação emergencial no período chuvoso.</li>
+            <li>As compras municipais de geradores incluem demandas de saúde e saneamento. Use os cliques reais por cidade para refinar a divisão de verba quando o relatório estiver disponível.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Como a demanda foi estimada</summary>
+          <p>A participação de cada município combina empregos por setor (IBGE CEMPRE 2024), potência fotovoltaica acumulada no cadastro da ANEEL e indicadores de interrupção (DEC e FEC). A demanda total pondera cada serviço pela verba do plano. O indicador representa potencial comercial estimado. O volume de cliques vem do relatório do Google Ads.</p>
+          <p id="fonte-solar" class="sub"></p>
+          <p>O DEC mede as horas sem energia por consumidor. Na tabela de municípios, o asterisco marca o DEC anual estimado pela região vizinha.</p>
+        </details>
+      </section>
+    </div>
+    <footer class="rodape"><strong>GenBess</strong><span>Fontes do painel · IBGE, ANEEL, PNCP, INMET, ONS e Google Ads</span></footer>
+  </main>
+</body>
+</html>

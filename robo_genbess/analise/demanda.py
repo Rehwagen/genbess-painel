@@ -1,7 +1,7 @@
 """Mapa de demanda GenBess em MG a partir de dados públicos (IBGE, ANEEL, Comex Stat, PNCP).
 
 Para cada serviço, a demanda de um município é a soma ponderada da parte dele em MG em fatores ligados ao serviço
-(empregos por setor em 2024, energia solar instalada nos últimos 12 meses), ajustada em até 15% pela falta de luz
+(empregos por setor em 2024, potência fotovoltaica acumulada no cadastro ANEEL), ajustada em até 15% pela falta de luz
 (DEC/FEC 2025). Só usa dados de 2024 em diante.
 O total junta os serviços com o peso da verba do plano.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-BASE = Path(__file__).parent / "base"
+from .base_estados import BASE
 
 
 def norm(s):
@@ -45,8 +45,8 @@ def tendencia_dec(decm) -> dict:
     A previsão de 2027 aplica ao ano de 2026 (completado com o peso que os meses que faltam tiveram em 2025)
     a variação média dos dois anos, limitada entre -25% e +25%.
     """
-    meses = [m for m in decm.index if "2026" in decm and not math.isnan(decm.loc[m, "2026"])]
-    a24, a25 = decm["2024"].sum(), decm["2025"].sum()
+    meses = decm.dropna(subset=["2025", "2026"]).index.tolist() if "2026" in decm else []
+    a24, a25 = (decm[ano].sum(min_count=12) for ano in ("2024", "2025"))
     y25 = decm.loc[meses, "2025"].sum() if meses else float("nan")
     y26 = decm.loc[meses, "2026"].sum() if meses else float("nan")
     return _tendencia(a24, a25, y25, y26, meses)
@@ -55,17 +55,16 @@ def tendencia_dec(decm) -> dict:
 def _tendencia(a24, a25, y25, y26, meses) -> dict:
     v1 = a25 / a24 - 1 if a24 else float("nan")
     v2 = y26 / y25 - 1 if meses and y25 else float("nan")
-    est26 = y26 * a25 / y25 if meses and y25 else a25
+    est26 = y26 * a25 / y25 if meses and y25 else float("nan")
     vs = [v for v in (v1, v2) if not math.isnan(v)]
     tend = _clip(sum(vs) / len(vs), -0.25, 0.25) if vs else 0.0
-    media = (a24 + a25 + est26) / 3
     r = lambda v, n=3: None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), n)
     return {"ano_2024": r(a24, 2), "ano_2025": r(a25, 2), "parcial_2025": r(y25, 2), "parcial_2026": r(y26, 2),
             "estimado_2026": r(est26, 2), "previsto_2027": r(est26 * (1 + tend), 2),
             "var_25_24": r(v1 * 100 if not math.isnan(v1) else None, 1), "var_26_25": r(v2 * 100 if not math.isnan(v2) else None, 1),
-            "var_27_26": r(tend * 100, 1), "meses_2026": len(meses), "ate_mes_2026": max(meses) if meses else None,
-            "sem_mes_2026": [m for m in range(1, max(meses) + 1) if m not in meses] if meses else [],
-            "fator_2027": float(est26 * (1 + tend) / media) if media else 1.0}
+            "var_27_26": r(tend * 100, 1) if not math.isnan(est26) else None,
+            "meses_2026": len(meses), "ate_mes_2026": max(meses) if meses else None,
+            "sem_mes_2026": [m for m in range(1, max(meses) + 1) if m not in meses] if meses else []}
 
 
 def dec_por_regiao(B, dec, base, decm) -> list[dict]:
@@ -85,13 +84,16 @@ def dec_por_regiao(B, dec, base, decm) -> list[dict]:
     meses = [m for m in decm.index if "2026" in decm and not math.isnan(decm.loc[m, "2026"])]
     cm["w"] = cm.DEC * cm.NumCon
     g = cm.groupby(["regiao", "AnoIndice", "NumPeriodoIndice"]).agg(w=("w", "sum"), c=("NumCon", "sum"))
-    mensal = (g.w / g.c).rename("dec").reset_index()
     out = []
-    for reg, d in mensal.groupby("regiao"):
-        s = lambda ano, ms=None: d[(d.AnoIndice == ano) & (d.NumPeriodoIndice.isin(ms or range(1, 13)))].dec.sum()
-        t = _tendencia(s(2024), s(2025), s(2025, meses), s(2026, meses), meses)
-        for k in ("fator_2027", "sem_mes_2026"):
-            t.pop(k)
+    for reg, d in g.groupby(level="regiao"):
+        dec_reg = (d.w / d.c).droplevel("regiao").unstack("AnoIndice")
+        cobertura = d.c.droplevel("regiao").unstack("AnoIndice")
+        for ano in (2025, 2026):
+            if ano in cobertura and ano - 1 in cobertura:
+                dec_reg[ano] = dec_reg[ano].where(cobertura[ano] >= 0.8 * cobertura[ano - 1])
+        dec_reg = dec_reg.reindex(index=range(1, 13), columns=[2024, 2025, 2026])
+        dec_reg.loc[~dec_reg.index.isin(meses), 2026] = float("nan")
+        t = tendencia_dec(dec_reg.rename(columns=str))
         out.append({"regiao": reg, **t})
     return sorted(out, key=lambda x: -(x["var_26_25"] or 0))
 
@@ -162,9 +164,19 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
     gd = pd.read_csv(B / ("gd.csv.gz" if (B / "gd.csv.gz").exists() else "gd_mg.csv.gz"),
                      dtype={"CodMunicipioIbge": str}).set_index("CodMunicipioIbge")
     base = base.join(gd)
+    arq_solar = B / "gd_solar.csv.gz"
+    solar_ate = None
+    base["gd_solar_kw"] = 0.0
+    if arq_solar.is_file():
+        solar = pd.read_csv(arq_solar, dtype={"ibge": str}).set_index("ibge")
+        base["gd_solar_kw"] = solar.gd_solar_kw.reindex(base.index)
+        solar_ate = solar.solar_ate.iloc[0] if not solar.empty else None
 
     # --- DEC/FEC (conjuntos -> municípios)
-    dec = pd.read_csv(B / "dec_conj.csv.gz")
+    arq_anual = B / "dec_conj_anual.csv.gz"
+    dec = pd.read_csv(arq_anual if arq_anual.is_file() else B / "dec_conj.csv.gz")
+    if "meses" in dec:
+        dec = dec[dec.meses.eq(12)].copy()
     nomes = {" ".join(re.sub(r"[^a-z ]", " ", norm(n)).split()): ib for ib, n in base.nome.items()}
     ALIAS = {"bh": "Belo Horizonte", "ci contagem": "Contagem", "lafaiete": "Conselheiro Lafaiete", "neves": "Ribeirão das Neves",
              "monlevade": "João Monlevade", "valadares": "Governador Valadares", "gv": "Governador Valadares"}
@@ -209,7 +221,13 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
 
     def categoria(obj):
         o = norm(obj)
+        # “Pontos geradores” em editais de resíduos são locais de coleta.
+        o = re.sub(r"\b(?:pontos?|unidades?|fontes?) gerador(?:es|as?)?\b", "", o)
         if not TEM.search(o):
+            return None
+        if re.search(r"gerador (?:para |de )?estimulacao medular|van der graaff|"
+                     r"(?:aquisicao|fornecimento) de (?:oleo diesel|combustivel)"
+                     r"|recuperacao d[ae]s? fachadas? .*subestacao", o):
             return None
         if EXCLUI.search(o) and not re.search(r"grupos? (motor )?gerador(?!es ?\? ?gmgs a ser)|kva", o) or re.search(r"combustive|anaerobiose", o):
             return None
@@ -217,7 +235,9 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
             return "Locação"
         if re.search(r"(manutencao|revisao|reparo|conserto|assistencia)", o) and re.search(r"\bgeradore?s?\b|grupos? gerador", o):
             return "Manutenção e retrofit"
-        if re.search(r"transferencia automatica|\bqta\b|\busca\b", o):
+        if re.search(r"(?:aquisicao|fornecimento) de (?:\d+(?:\s*\([^)]*\))?\s+)?(?:um\s+)?grupo (?:motor )?gerador", o):
+            return "Venda de geradores"
+        if re.search(r"transferencia automatica|\bqta\b|\busca\b|regulador de tensao", o):
             return "QTA, painéis e peças"
         if re.search(r"subestac|eletrocentro", o):
             return "Eletrocentros e subestações"
@@ -256,7 +276,7 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
         "saude": pct(num("po_saude_2024")), "constr": pct(num("po_construcao_2024")), "varejo": pct(num("po_varejo_2024")),
         "armaz": pct(num("po_armazenagem_2024")), "dados": pct(num("po_info_dados_2024") + num("po_telecom_2024")),
         "aloj": pct(num("po_alojamento_2024")), "aluguel": pct(num("po_aluguel_maquinas_2024")),
-        "agro": pct(num("po_agro_2024")), "gd": pct(num("gd_kw_12m")), "lic": pct(num("lic_n")),
+        "agro": pct(num("po_agro_2024")), "gd": pct(num("gd_solar_kw")), "lic": pct(num("lic_n")),
     }
     falta_luz = (base.dec.rank(pct=True) * 0.6 + base.fec.rank(pct=True) * 0.4)
     fator_luz = 0.85 + 0.30 * falta_luz  # de 0,85 a 1,15
@@ -283,11 +303,11 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
            "saude": num("po_saude_2024"), "constr": num("po_construcao_2024"), "varejo": num("po_varejo_2024"),
            "armaz": num("po_armazenagem_2024"), "dados": num("po_info_dados_2024") + num("po_telecom_2024"),
            "aloj": num("po_alojamento_2024"), "aluguel": num("po_aluguel_maquinas_2024"), "agro": num("po_agro_2024"),
-           "gd": num("gd_kw_12m")}
-    SH = {k: v / v.sum() for k, v in DRV.items()}
+           "gd": num("gd_solar_kw")}
+    SH = {k: v / (v.sum() or 1) for k, v in DRV.items()}
     for serv, pesos in PESOS.items():
         pot = sum(SH[k] * w for k, w in pesos.items()) * fator_luz
-        base["pot_" + serv] = pot / pot.sum()
+        base["pot_" + serv] = pot / (pot.sum() or 1)
     VERBA = {"Venda de geradores": 10500, "Manutenção e retrofit": 7000, "QTA, painéis e peças": 3600, "Eletrocentros": 2400, "Locação": 2000}
     tot = sum(VERBA.values())
     base["potencial"] = sum(base["pot_" + s] * v / tot for s, v in VERBA.items())
@@ -303,8 +323,11 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
     # --- meses
     decm = pd.read_csv(B / "dec_mensal.csv.gz", index_col=0)
     anos_dec = [a for a in ("2024", "2025", "2026") if a in decm]
-    dec_mes = decm[anos_dec].mean(axis=1)
+    historico_dec = decm[["2024", "2025"]].mean(axis=1, skipna=False)
+    perfil_dec = decm[anos_dec].mean(axis=1)
     tend_uf = tendencia_dec(decm)
+    total_2027 = tend_uf["previsto_2027"]
+    soma_perfil = perfil_dec.sum(min_count=12)
     comex = (comex or {"data": {"list": []}})["data"]["list"]
     cm = collections.defaultdict(float)
     anos_cm = collections.defaultdict(set)
@@ -331,8 +354,10 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
     for m in range(1, 13):
         chave = [k for k in lic_mes if int(k[5:]) == m]
         por_ano = {f"dec_{a}": (None if pd.isna(decm.loc[m, a]) else round(float(decm.loc[m, a]), 3)) for a in anos_dec}
-        meses.append({"mes": m, "dec": round(float(dec_mes.loc[m]), 2), **por_ano,
-                      "dec_2027": round(float(dec_mes.loc[m] * tend_uf["fator_2027"]), 3), "import_fob": round(cm[m] / 4),
+        media = historico_dec.loc[m]
+        previsao = round(float(perfil_dec.loc[m] / soma_perfil * total_2027), 3) if total_2027 is not None and soma_perfil > 0 else None
+        meses.append({"mes": m, "dec": None if pd.isna(media) else round(float(media), 2), **por_ano,
+                      "dec_2027": previsao, "import_fob": round(cm[m] / 4),
                       "licitacoes": int(sum(lic_mes[k] for k in chave))})
 
     # --- saídas
@@ -375,13 +400,14 @@ def calcular(pncp, comex=None, B=None, uf="MG"):
         "meses": meses,
         "dec_regioes": dec_por_regiao(B, dec, base, decm),
         "dec_tendencia": tend_uf,
+        "solar_ate": solar_ate,
         "import_anual": {k: round(v) for k, v in sorted(cm_anual.items())},
         "import_faixa": {k: round(v) for k, v in faixa.items()},
         "licitacoes": {"total": int(len(lic)), "por_cat": lic.cat.value_counts().to_dict() if len(lic) else {}, "eventos": int(lic.eventos.sum()) if len(lic) else 0,
                        "valor": float(lic.valor.fillna(0).sum()) if len(lic) else 0, "maiores": lic_top,
                        "meses_cobertos": sorted({k.split("|")[-1] for k in totais_uf}),
                        "total_publicacoes": int(sum(tot_mes.values()))},
-        "mapa": base[["potencial_pct", "regiao", "nome", "dec"]].reset_index().round(4).to_dict("records"),
+        "mapa": base[["potencial_pct", "regiao", "nome", "dec", "dec_est"]].reset_index().round(4).to_dict("records"),
         "dec_conj_casados": float(dec.ibge.notna().mean()) if len(dec) else 0.0,
         "uf": uf,
     }

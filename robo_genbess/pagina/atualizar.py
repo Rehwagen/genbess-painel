@@ -139,8 +139,6 @@ def atualizar(*, agora: datetime | None = None, rede: bool = True, clima: bool =
               atualizar_aneel: bool = False, limite_pncp: int = 180, preencher: bool = True,
               incluir_robo: bool = True, raiz: Path | None = None, log=print) -> dict:
     """Executa uma rodada completa e devolve um resumo do que foi atualizado."""
-    from . import cruzamento
-
     t0 = time.monotonic()
     agora = agora or datetime.now()
     raiz = Path(raiz or RAIZ).resolve()
@@ -235,7 +233,21 @@ def atualizar(*, agora: datetime | None = None, rede: bool = True, clima: bool =
             resumo["avisos"].append(f"Energia: {e}")
             log(f"Energia falhou: {e}")
 
-    # 5) junta tudo
+    dados = montar_dados(raiz, agora, incluir_robo, log, resumo["avisos"])
+    resumo["gerado_em"] = dados["gerado_em"]
+    resumo["tabelas"] = {k: len(v) for k, v in dados["tabelas"].items()}
+    resumo["duracao_s"] = round(time.monotonic() - t0, 1)
+    resumo["ok"] = True
+    log(f"Página atualizada em {resumo['duracao_s']}s: {saida}")
+    return resumo
+
+
+def montar_dados(raiz: Path, agora: datetime, incluir_robo: bool, log=print, avisos=None) -> dict:
+    """Empacota as tabelas já calculadas para a visualização original."""
+    from . import cruzamento
+
+    pasta_analise = raiz / "dados" / "analise"
+    saida = raiz / "dados" / "pagina" / "dados.json"
     tabelas, metas = {}, {}
     for nome in TABELAS:
         linhas, meta = _ler_tabela(pasta_analise, nome)
@@ -254,7 +266,8 @@ def atualizar(*, agora: datetime | None = None, rede: bool = True, clima: bool =
         metas.update(cruzamento.metadados(cruz["_sinais_usados"], agora))
         log("Notas de prioridade calculadas.")
     except Exception as e:
-        resumo["avisos"].append(f"Notas de prioridade: {e}")
+        if avisos is not None:
+            avisos.append(f"Notas de prioridade: {e}")
         log(f"Notas de prioridade falharam: {e}")
 
     # se esta rodada falhou em algum pedaço, aproveita a tabela cruzada da semente para não deixar buracos
@@ -277,12 +290,7 @@ def atualizar(*, agora: datetime | None = None, rede: bool = True, clima: bool =
         "robo": robo,
     }
     _gravar(saida, dados)
-    resumo["gerado_em"] = dados["gerado_em"]
-    resumo["tabelas"] = {k: len(v) for k, v in tabelas.items()}
-    resumo["duracao_s"] = round(time.monotonic() - t0, 1)
-    resumo["ok"] = True
-    log(f"Página atualizada em {resumo['duracao_s']}s: {saida}")
-    return resumo
+    return dados
 
 
 def garantir_dados(raiz: Path | None = None, log=print) -> bool:
