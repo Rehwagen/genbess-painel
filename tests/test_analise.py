@@ -1,6 +1,38 @@
+import json
 from datetime import date
+from io import BytesIO
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 from robo_genbess.analise import fontes
+
+
+def test_pncp_respeita_retry_after_e_preserva_pagina_anterior():
+    primeira = {"data": [{"objetoCompra": "Grupo gerador", "numeroControlePNCP": "01"}],
+                "totalPaginas": 2, "totalRegistros": 92}
+
+    class Resposta(BytesIO):
+        status = 200
+
+    limite = HTTPError("https://pncp.gov.br/", 429, "Too Many Requests", {"Retry-After": "120"}, None)
+    with (patch.object(fontes.urllib.request, "urlopen", side_effect=[Resposta(json.dumps(primeira).encode()), limite]) as abrir,
+          patch.object(fontes.time, "sleep") as esperar):
+        achados, total, completo, seguinte = fontes.buscar_pncp(date(2026, 12, 28), date(2026, 12, 29), 6, 45)
+    assert (total, completo, seguinte) == (92, False, 2)
+    assert [r["id"] for r in achados] == ["01"]
+    assert abrir.call_count == 2
+    assert [x.args[0] for x in esperar.call_args_list] == [0.3]
+
+
+def test_pncp_roda_primeiro_os_pares_que_ainda_nao_foram_tentados():
+    hist = fontes.historico_vazio()
+    hist["recentes_tentativas_em"] = {"MG|6": "2026-12-29T18:00:00"}
+    with patch.object(fontes, "buscar_pncp", return_value=([], 10, False, 2)) as buscar:
+        r = fontes.atualizar_recentes(hist, ufs=("MG",))
+    assert list(r) == ["MG|8", "MG|6"]
+    assert all(x["paginas_lidas"] == 1 for x in r.values())
+    assert hist["recentes_em"] == {}
+    assert len(hist["recentes_tentativas_em"]) == buscar.call_count == 2
 
 
 def test_link_pncp():

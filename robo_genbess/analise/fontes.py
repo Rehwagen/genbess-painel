@@ -12,6 +12,8 @@ import unicodedata
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta
+from email.utils import parsedate_to_datetime
+from http.client import HTTPException
 
 PNCP = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 COMEX = "https://api-comexstat.mdic.gov.br/general"
@@ -25,18 +27,33 @@ def norm(s: str | None) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).lower()
 
 
-def _get(url: str, tentativas: int = 8):
+def _get(url: str, prazo: float, tentativas: int = 8):
     """GET com espera educada: o PNCP devolve 429 quando recebe pedidos rápidos demais."""
     for i in range(tentativas):
+        resta = prazo - time.monotonic()
+        if resta <= 0:
+            return None
         try:
-            with urllib.request.urlopen(url, timeout=40) as r:
+            with urllib.request.urlopen(url, timeout=min(40, resta)) as r:
                 if r.status == 204:
                     return {"data": [], "totalPaginas": 0, "totalRegistros": 0}
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
-            time.sleep(15 * (i + 1) if e.code == 429 else 3)
-        except Exception:
-            time.sleep(3)
+            if e.code not in (408, 429) and e.code < 500:
+                return None
+            espera = 15 * (i + 1) if e.code == 429 else 3
+            retry = e.headers.get("Retry-After") if e.headers else None
+            if retry:
+                try:
+                    segundos = float(retry) if retry.isdigit() else parsedate_to_datetime(retry).timestamp() - time.time()
+                    espera = max(espera, segundos)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        except (OSError, ValueError, HTTPException):
+            espera = 3
+        if i + 1 == tentativas or espera >= prazo - time.monotonic():
+            return None
+        time.sleep(espera)
     return None
 
 
@@ -61,18 +78,18 @@ def buscar_pncp(inicio: date, fim: date, mod: int, limite_segundos: float = 480,
     Devolve (achados, total de publicações no período, completo?, próxima página). Para quando passa do limite
     de tempo, para caber numa rodada agendada; a rodada seguinte continua da próxima página.
     """
-    t0, achados, pag, paginas, total = time.monotonic(), [], pagina_inicial, pagina_inicial, 0
+    prazo = time.monotonic() + limite_segundos
+    achados, pag, paginas, total = [], pagina_inicial, pagina_inicial, 0
     while pag <= paginas:
-        if time.monotonic() - t0 > limite_segundos:
-            return achados, total, False, pag
         d = _get(f"{PNCP}?dataInicial={inicio:%Y%m%d}&dataFinal={fim:%Y%m%d}&codigoModalidadeContratacao={mod}"
-                 f"&uf={uf}&pagina={pag}&tamanhoPagina=50")
+                 f"&uf={uf}&pagina={pag}&tamanhoPagina=50", prazo)
         if d is None:
             return achados, total, False, pag
         paginas, total = d.get("totalPaginas") or 0, d.get("totalRegistros") or 0
         achados += [{**_achado(x, mod), "uf": uf} for x in d.get("data", []) if PALAVRAS.search(norm(x.get("objetoCompra")))]
         pag += 1
-        time.sleep(0.3)
+        if pag <= paginas:
+            time.sleep(min(0.3, max(0, prazo - time.monotonic())))
     return achados, total, True, pag
 
 
@@ -113,16 +130,21 @@ def atualizar_recentes(hist: dict, dias: int = 10, limite_segundos: float = 480,
     fim = date.today()
     ini = fim - timedelta(days=dias)
     feitos = hist.setdefault("recentes_em", {})
-    pares = sorted(((uf, mod) for uf in ufs for mod in MODALIDADES), key=lambda p: feitos.get(f"{p[0]}|{p[1]}", ""))
+    tentativas = hist.setdefault("recentes_tentativas_em", {})
+    chaves = (f"{uf}|{mod}" for uf in ufs for mod in MODALIDADES)
+    pares = sorted(chaves, key=lambda k: max(feitos.get(k, ""), tentativas.get(k, "")))
     t0, resumo = time.monotonic(), {}
-    for uf, mod in pares:
+    for chave_par in pares:
         resta = limite_segundos - (time.monotonic() - t0)
         if resta < 20:
             break
-        achados, total, completo, _ = buscar_pncp(ini, fim, mod, resta, uf)
-        resumo[f"{uf}|{mod}"] = {"novos": juntar(hist, achados), "publicacoes": total, "completo": completo}
+        uf, mod = chave_par.split("|")
+        achados, total, completo, prox = buscar_pncp(ini, fim, int(mod), min(resta, 45), uf)
+        tentativas[chave_par] = datetime.now().isoformat(timespec="seconds")
+        resumo[chave_par] = {"novos": juntar(hist, achados), "publicacoes": total,
+                           "completo": completo, "paginas_lidas": max(0, prox - 1)}
         if completo:
-            feitos[f"{uf}|{mod}"] = datetime.now().isoformat(timespec="seconds")
+            feitos[chave_par] = tentativas[chave_par]
     hist["atualizado_em"] = datetime.now().isoformat(timespec="seconds")
     return resumo
 

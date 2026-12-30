@@ -123,12 +123,14 @@ def atualizar(agora, varrer, publicar):
             recentes = resultado["recentes"]
             completos = sum(x["completo"] for x in recentes.values())
             novos = sum(x["novos"] for x in recentes.values())
-            if not completos and not novos:
-                raise RuntimeError("O PNCP não concluiu nenhuma consulta nem retornou registros novos.")
+            paginas = sum(x["paginas_lidas"] for x in recentes.values())
             copiar_atomico(hist, trabalho / hist.name)
+            if not completos and not paginas:
+                raise RuntimeError("O PNCP não retornou nenhuma página válida nesta rodada.")
             esperados = len(ESTADOS.split(",")) * len(MODALIDADES)
             if completos < esperados:
-                return f"{completos} de {esperados} combinações de estado e modalidade concluídas nesta rodada."
+                return (f"{completos} de {esperados} combinações de estado e modalidade concluídas. "
+                        f"{paginas} página(s) lida(s) e {novos} registro(s) novo(s).")
 
         def preencher():
             resultado = comando("preencher", "--limite", "180", limite=310)
